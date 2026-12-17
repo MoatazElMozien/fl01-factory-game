@@ -33,7 +33,7 @@ $AmbientCG = @(
   @{ q = 'cardboard';    n = 2; use = 'packing cartons' },
   @{ q = 'plastic';      n = 2; use = 'flashlight parts and totes' },
   @{ q = 'planks';       n = 1; use = 'pallets' },
-  @{ q = 'paintedmetal'; n = 2; use = 'racks and machine bodies' },
+  @{ q = 'painted+metal'; n = 2; use = 'racks and machine bodies' },
   @{ q = 'grass';        n = 1; use = 'lawns' }
 )
 
