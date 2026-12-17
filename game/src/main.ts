@@ -11,6 +11,7 @@ import { SHIFT } from './sim/core.js';
 import { jobs, Job } from './game/jobs';
 import { initAudio, ambience, cue, toggleMute, audio } from './engine/audio';
 import { buildFlows, updateFlows } from './game/flows';
+import { car, buildCars, trafficStep, driveStep, startDriving, placeOnRoad, leaveCar } from './game/car';
 
 const $ = (id: string) => document.getElementById(id)!;
 const canvas = $('c') as HTMLCanvasElement;
@@ -32,7 +33,7 @@ onProgress((d, t, label) => {
   ($('loadfill') as HTMLElement).style.width = (t ? Math.min(100, 100 * d / t) : 0) + '%';
   $('loadtxt').textContent = `${label} · ${(d / 1048576).toFixed(1)} / ${(t / 1048576).toFixed(1)} MB`;
 });
-const game = { mode: 'menu' as 'menu' | 'sandbox' | 'shift', job: null as Job | null, alt: false, selected: null as Equip | null, hover: null as Equip | null, t: 0 };
+const game = { mode: 'menu' as 'menu' | 'sandbox' | 'shift', job: null as Job | null, alt: false, selected: null as Equip | null, hover: null as Equip | null, t: 0, arriving: false, byCar: false };
 
 async function boot() {
   // sky: HDR for lighting + reflections, JPG for what you see
@@ -44,7 +45,7 @@ async function boot() {
   scene.background = bg; scene.backgroundIntensity = 1; scene.backgroundRotation.y = 1.1; scene.environmentRotation.y = 1.1;
   scene.fog = new THREE.Fog(0xc9dcea, 220, 700);
   scene.add(new THREE.HemisphereLight(0xe4eefa, 0x6b665e, 0.55));   // soft fill so shaded sides and the interior are not murky
-  scene.add(buildSite());
+  scene.add(buildSite()); buildCars(scene);
   await buildFactory(scene);
   buildLife(scene); newShift({ seed: 11 }); buildFlows(scene);
   initPlayer(scene); bindLook(canvas);
@@ -59,8 +60,8 @@ boot().catch(e => { $('loadtxt').textContent = 'Could not start: ' + e.message; 
 const panes: Record<string, () => string> = {
   shift: () => `<div class="panel"><h2>Start a shift</h2><p>One 7-hour shift of the FL-01 plan (138 good flashlights, takt 182.6 s) compressed into about 20 minutes. Pick your job. Everyone else is run by the plant's simulation.</p>
     <div class="jobs">${Object.values(jobs).map(j => `<div class="job ${j.ready ? '' : 'locked'}" data-job="${j.id}"><b>${j.title}</b><small>${j.blurb}</small><div class="meta">${j.chips.map(c => `<span class="chip">${c}</span>`).join('')}${j.ready ? '' : '<span class="chip soon">In development</span>'}</div></div>`).join('')}</div>
-    <div class="row"><button class="btn go" id="goShift" disabled>Clock in</button><span class="small" style="color:var(--mut)" id="jobnote">Choose a job</span></div></div>`,
-  sandbox: () => `<div class="panel"><h2>Sandbox</h2><p>No goals, no clock pressure. Walk the plant, switch between the map and walking views, change the simulation speed and click any machine to see what it is doing.</p><div class="row"><button class="btn go" id="goSandbox">Enter the factory</button></div></div>`,
+    <div class="row"><button class="btn go" id="goShift" disabled>Clock in</button><label class="small" style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" id="byCar" ${game.byCar ? 'checked' : ''}> Arrive by car</label><span class="small" style="color:var(--mut)" id="jobnote">Choose a job</span></div></div>`,
+  sandbox: () => `<div class="panel"><h2>Sandbox</h2><p>No goals, no clock pressure. Walk the plant, switch between the map and walking views, change the simulation speed and click any machine to see what it is doing.</p><div class="row"><button class="btn go" id="goSandbox">Enter the factory</button><button class="btn" id="goDrive">🚗 Drive in from the road</button></div></div>`,
   howto: () => `<div class="panel"><h2>How to play</h2><dl class="kv">
     <dt>Move</dt><dd><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> · <kbd>Shift</kbd> run</dd>
     <dt>Views</dt><dd><kbd>Tab</kbd> map → third person → first person</dd>
@@ -79,14 +80,15 @@ const panes: Record<string, () => string> = {
     <p><b>Textures and skies:</b> Poly Haven and ambientCG (CC0). <b>Worker rig:</b> three.js example character (Mixamo rig). <b>Engine:</b> three.js.</p></div>`
 };
 function showMenu(pane = 'shift') {
-  game.mode = 'menu'; $('menu').classList.remove('hidden'); $('hud').classList.add('hidden');
+  if (car.driving) { car.driving = false; for (const r of car.rings) r.visible = false; }
+  game.mode = 'menu'; game.arriving = false; $('menu').classList.remove('hidden'); $('hud').classList.add('hidden');
   if (document.pointerLockElement) document.exitPointerLock();
   openPane(pane);
 }
 function openPane(p: string) {
   $('menupane').innerHTML = panes[p]();
   document.querySelectorAll('#mainnav button').forEach(b => b.classList.toggle('on', (b as HTMLElement).dataset.act === p));
-  if (p === 'sandbox') $('goSandbox').onclick = () => startSandbox();
+  if (p === 'sandbox') { $('goSandbox').onclick = () => startSandbox(); $('goDrive').onclick = () => startSandbox(true); }
   if (p === 'settings') { const s = $('qSel') as HTMLSelectElement; s.value = R3.quality; s.onchange = () => R3.setQuality(s.value as Quality); $('sndBtn').onclick = () => { initAudio(camera); $('sndBtn').textContent = toggleMute() ? 'Sound is off' : 'Sound is on'; }; }
   if (p === 'shift') {
     let pick: string | null = null;
@@ -95,6 +97,7 @@ function openPane(p: string) {
       pick = id; document.querySelectorAll('.job').forEach(x => x.classList.toggle('sel', x === el));
       ($('goShift') as HTMLButtonElement).disabled = false; $('jobnote').textContent = jobs[id].title;
     });
+    ($('byCar') as HTMLInputElement).onchange = e => { game.byCar = (e.target as HTMLInputElement).checked; };
     $('goShift').onclick = () => pick && startShift(pick);
   }
 }
@@ -104,8 +107,13 @@ function enterGame() {
   $('menu').classList.add('hidden'); $('hud').classList.remove('hidden');
   setView('map'); life.paused = false;
 }
-function startSandbox() {
+function arriveByCar() {
+  placeOnRoad(); startDriving(); game.arriving = true; life.paused = true;
+  toast('Drive east along the road and turn right at the MAIN GATE ➜', '', 5000);
+}
+function startSandbox(drive = false) {
   game.mode = 'sandbox'; stopJob(); newShift(); enterGame(); setSpeed(10);
+  if (drive) arriveByCar();
   hint('<kbd>WASD</kbd> move · <kbd>Tab</kbd> change view · wheel zoom · click a machine · <kbd>Alt</kbd> info icons · <kbd>Esc</kbd> menu');
   toast('Sandbox · the shift runs on its own. Explore!');
 }
@@ -120,7 +128,7 @@ function startShift(id: string) {
       <p><b style="color:var(--acc2)">Goal:</b> ${w.goal}</p><p class="small">${w.keys}</p>
       <div class="row"><button class="btn go" id="swiGo">Clock in and start</button></div>`;
     $('modal').classList.remove('hidden');
-    $('swiGo').onclick = () => { $('modal').classList.add('hidden'); life.paused = life.speed === 0; toast(`Clocked in as ${jobs[id].title}`); };
+    $('swiGo').onclick = () => { $('modal').classList.add('hidden'); life.paused = life.speed === 0; if (game.byCar) arriveByCar(); else toast(`Clocked in as ${jobs[id].title}`); };
   }
 }
 function stopJob() { if (game.job) { game.job.stop(); game.job = null; } $('job').classList.add('hidden'); }
@@ -140,7 +148,7 @@ addEventListener('keydown', e => {
   if (e.code === 'Tab') { e.preventDefault(); setView(player.view === 'map' ? 'third' : player.view === 'third' ? 'first' : 'map'); }
   if (e.code === 'AltLeft' || e.code === 'AltRight') { e.preventDefault(); game.alt = !game.alt; }
   if (e.code === 'Escape' && !document.pointerLockElement) showMenu('shift');
-  if (e.code === 'KeyE') game.job?.interact?.();
+  if (e.code === 'KeyE') { if (car.driving) { if (leaveCar()) { setView('third'); toast(car.parked ? 'Walk to the STAFF ENTRANCE by the flags and security post' : 'Out of the car'); } } else game.job?.interact?.(); }
   if (e.code === 'KeyM') toast(toggleMute() ? 'Sound off (M)' : 'Sound on (M)');
   if (e.code === 'KeyP') toggleStats();
 });
@@ -260,7 +268,7 @@ function drawMini() {
   mg.drawImage(miniBase, 0, 0);
   const s = Math.min(devicePixelRatio, 2);
   for (const c of life.carts) { const r = fromThree(c.g.position), [x, y] = miniXY(r.x, r.y); mg.fillStyle = '#ffcc33'; mg.fillRect(x - 1.5 * s, y - 1.5 * s, 3 * s, 3 * s); }
-  const r = fromThree(player.pos), [x, y] = miniXY(r.x, r.y), yaw = player.person!.root.rotation.y;
+  const r = fromThree(player.pos), [x, y] = miniXY(r.x, r.y), yaw = car.driving ? car.yaw : player.person!.root.rotation.y;
   mg.save(); mg.translate(x, y); mg.rotate(Math.PI - yaw); mg.fillStyle = '#ff6a1a'; mg.strokeStyle = '#fff'; mg.lineWidth = 1.5 * s;
   mg.beginPath(); mg.moveTo(0, -7 * s); mg.lineTo(5 * s, 6 * s); mg.lineTo(0, 3 * s); mg.lineTo(-5 * s, 6 * s); mg.closePath(); mg.fill(); mg.stroke(); mg.restore();
 }
@@ -316,18 +324,21 @@ function loop() {
     const a = game.t * .04; camera.fov = 45; camera.position.copy(R(30 + Math.cos(a) * 70, -10 + Math.sin(a) * 70, 34)); camera.lookAt(R(30, -10, 0)); camera.updateProjectionMatrix();
     setRoofVisible(false); player.person!.root.visible = false;
   } else {
-    updatePlayer(dt, camera);
-    setRoofVisible(player.view !== 'map' && player.inside);
-    game.job?.update?.(dt); ambience(player.inside, dt);
+    if (car.driving) { promptMsg(driveStep(dt, camera, toast)); }
+    else updatePlayer(dt, camera);
+    if (game.arriving && !car.driving && player.inside) { game.arriving = false; life.paused = life.speed === 0; toast(`Clocked in at 07:00${game.job ? ' as ' + game.job.title : ''}. Go to your station.`, 'ok', 4500); }
+    setRoofVisible(player.view !== 'map' && player.inside && !car.driving);
+    if (!car.driving) game.job?.update?.(dt); ambience(player.inside, dt);
     const focus = player.view === 'map' ? player.pos : player.pos;
-    const e = player.view === 'map' ? (game.hover || game.selected) : nearestAhead();
+    const e = car.driving ? null : player.view === 'map' ? (game.hover || game.selected) : nearestAhead();
     highlight(e); entityPanel(e);
     drawIcons(); drawMini(); updateFlows(dt, game.alt && player.view === 'map');
     if (Math.floor(game.t * 4) !== (loop as any).h) { (loop as any).h = Math.floor(game.t * 4); hud(); }
     SUN_DIR.lerp(sunAt(life.S?.t ?? 0), Math.min(1, dt * 2)).normalize(); R3.followSun(focus, SUN_DIR);
   }
   if (game.mode === 'menu') R3.followSun(R(30, -10), SUN_DIR);
-  if (site.barrier) { const near = player.pos.distanceTo(R(GATE_X, SITE.y1)) < 7; site.barrier.open += ((near ? 1 : 0) - site.barrier.open) * .05; site.barrier.solid.off = site.barrier.open > .45; site.barrier.arm.rotation.z = site.barrier.open * Math.PI / 2 * .95; }
+  trafficStep(dt);
+  if (site.barrier && !car.driving) { const near = player.pos.distanceTo(R(GATE_X, SITE.y1)) < 7; site.barrier.open += ((near ? 1 : 0) - site.barrier.open) * .05; site.barrier.solid.off = site.barrier.open > .45; site.barrier.arm.rotation.z = site.barrier.open * Math.PI / 2 * .95; }
   site.flags.forEach((f, i) => { const p = f.geometry.attributes.position as THREE.BufferAttribute; for (let k = 0; k < p.count; k++) { const x = p.getX(k) + .75; p.setZ(k, Math.sin(x * 3 - game.t * 5 + i) * .08 * x); } p.needsUpdate = true; });
   R3.render();
   (window as any).FRAMES = ((window as any).FRAMES || 0) + 1;
