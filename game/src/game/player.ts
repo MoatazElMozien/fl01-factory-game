@@ -79,7 +79,7 @@ export function setView(v: View) {
   if (v !== 'map') player.pitch = -.12;
 }
 const fwd = (yaw: number) => new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
-const camPos = new THREE.Vector3(), camLook = new THREE.Vector3();
+const camPos = new THREE.Vector3(), camLook = new THREE.Vector3(), camBlockers: THREE.Object3D[] = [];
 export function updatePlayer(dt: number, camera: THREE.PerspectiveCamera) {
   const p = player.person!;
   let mf = 0, ms = 0;
@@ -117,7 +117,8 @@ export function updatePlayer(dt: number, camera: THREE.PerspectiveCamera) {
       if (player.inside) want.y = Math.min(want.y, 4.6);
       // keep the camera out of walls
       const dir = want.clone().sub(eye), L = dir.length(); dir.normalize(); ray.set(eye, dir); ray.far = L;
-      const hit = ray.intersectObjects(wallMeshes, false)[0]; if (hit) want.copy(eye).addScaledVector(dir, Math.max(.4, hit.distance - .25));
+      if (!camBlockers.length || camBlockers.length < wallMeshes.length) { camBlockers.length = 0; camBlockers.push(...wallMeshes, ...factory.eqBoxes.filter(b => b.e.kind !== 'reserve').map(b => b.e.o)); }
+      const hit = ray.intersectObjects(camBlockers, false)[0]; if (hit) want.copy(eye).addScaledVector(dir, Math.max(.35, hit.distance - .2));
       camPos.copy(want); camLook.copy(eye).addScaledVector(look, 3);
     } else {
       camPos.copy(eye).y += player.moving ? Math.sin(p.t * 9) * .02 : 0; camLook.copy(eye).add(look);

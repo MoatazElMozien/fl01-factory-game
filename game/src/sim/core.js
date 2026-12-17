@@ -139,7 +139,7 @@ export function makeSim(opt) {
           const key = m.press ? s.part : m.out;
           if (r() < m.scrap) { S.scrap++; s.done = false; s.item = null; ev({ type: 'scrap', m: m.id }); }
           else {
-            put(key, s.item); s.done = false;
+            put(key, s.item); s.done = false; m.made = (m.made || 0) + 1;
             if (m.id === 'mill') count('body'); if (m.press) count('abs'); if (m.id === 'polish') count('refl');
             if (m.id === 'cpress') count('cont'); if (m.id === 'pcb') count('pcba'); if (m.id === 's3') count('asm');
             if (m.id === 'test') count('tested');

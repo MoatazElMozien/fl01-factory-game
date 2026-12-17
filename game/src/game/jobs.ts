@@ -2,6 +2,7 @@
 // (life.setManual) and drives them from its own mini-game, built from the project's route sheets.
 import type * as THREE from 'three';
 import { setManual } from './life';
+import { cncJob } from './cnc';
 
 export interface JobCtx { life: any; player: any; toast: (m: string, k?: any, ms?: number) => void; hint: (h: string) => void; panel: HTMLElement; setView: (v: any) => void; scene: THREE.Scene }
 export interface Job {
@@ -19,12 +20,7 @@ jobs.supervisor = {
   stop() {},
   report() { return '<p>Supervisor shift: the plant ran on the simulation alone. Try the operator jobs to run a machine yourself.</p>'; }
 };
-jobs.cnc = {
-  id: 'cnc', title: 'CNC operator', ready: false, speed: 20,
-  blurb: 'Run CN-1 (Haas ST-25 lathe) and CN-2 (Mini Mill) from the body route sheet: load bar, pick the program, cycle, measure, change inserts.',
-  chips: ['CN-1 · CN-2', 'Route 0101–0601'],
-  start() {}, stop() {}
-};
+jobs.cnc = cncJob;
 jobs.packer = {
   id: 'packer', title: 'Packer', ready: false, speed: 20,
   blurb: 'Pack every tested flashlight at PK-1: right box and insert for the variant, SKU label, 20 per master carton (op 0708).',
