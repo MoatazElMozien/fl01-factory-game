@@ -11,6 +11,7 @@ import { setManual, life } from './life';
 import { factory } from '../world/factory';
 import { R } from '../world/layout';
 import { keys } from './player';
+import { cue } from '../engine/audio';
 
 type Prog = 'STD' | 'PREM';
 interface Part { need: Prog; prog: Prog; od: number; slot: number; n: number }
@@ -66,7 +67,7 @@ export const cncJob: Job = {
     makeOrders();
     setManual(['lathe', 'mill']);
     const S = life.S; S.stock.m1 = 0; mill().out = 'm1'; mill().scrap = 0; lathe().scrap = 0; mill().cap = 6;
-    ctx.player.pos.copy(R(18.2, -4.6)); ctx.player.yaw = Math.PI; ctx.setView('third');
+    ctx.player.pos.copy(R(18.6, -10.2)); ctx.player.yaw = Math.PI; ctx.setView('third');
     ctx.hint('<kbd>WASD</kbd> move · <kbd>E</kbd> use the machine in front of you · <kbd>Tab</kbd> change view');
     ctx.toast('Your cell: CN-1 lathe, CN-2 mill, CN-3/CN-4 deburr & check. Start the lathe!', '', 6000);
     st.ctx.panel.classList.remove('hidden');
@@ -114,7 +115,7 @@ export const cncJob: Job = {
       o.done++; st.stats.made++; if (wrong) st.stats.wrongProg++;
       st.wear += 1.1 + rnd() * .6; st.barParts--;
       if (st.barParts <= 0) { st.bars--; st.barParts = PER_BAR; }
-      if (st.wear >= 100 && !st.broken) { st.broken = true; st.auto = false; st.alarm = 'TOOL BROKEN · change insert'; st.stats.broken++; ctx.toast('⚠ CN-1: insert broke! Change it before restarting', 'bad', 5000); }
+      if (st.wear >= 100 && !st.broken) { st.broken = true; st.auto = false; st.alarm = 'TOOL BROKEN · change insert'; st.stats.broken++; cue('alarm'); ctx.toast('⚠ CN-1: insert broke! Change it before restarting', 'bad', 5000); }
     }
     while (st.millMade < (M.made || 0)) {
       st.millMade++;
@@ -125,7 +126,7 @@ export const cncJob: Job = {
     if (st.changing > 0) { st.changing -= dt * life.speed; if (st.changing <= 0) { st.wear = 0; st.broken = false; st.alarm = ''; st.stats.inserts++; ctx.toast('New insert fitted, offsets reset', 'ok'); } }
     // the bar-fed lathe keeps cycling in AUTO until something stops it
     if (st.auto && !L.sv[0].busy && !L.sv[0].done && L.sv[0].down <= 0 && st.changing <= 0) {
-      if (st.bars <= 0) { st.auto = false; st.alarm = 'BAR FEED EMPTY'; st.stats.barOut++; ctx.toast('⚠ CN-1: bar feeder empty. Fetch bars from RS-1', 'bad', 5000); }
+      if (st.bars <= 0) { st.auto = false; st.alarm = 'BAR FEED EMPTY'; st.stats.barOut++; cue('alarm'); ctx.toast('⚠ CN-1: bar feeder empty. Fetch bars from RS-1', 'bad', 5000); }
       else if (S.has('b1') >= 12) { /* out-chute full: waits for you to unload into the mill */ }
       else S.start('lathe', LATHE_CT);
     }
@@ -141,6 +142,7 @@ export const cncJob: Job = {
     if (keys.KeyR && st.near === 'CN-1') { /* reserved */ }
     renderPanel();
   },
+  score() { const s = st.stats; if (!s.made) return 0; return Math.max(0, 100 - 12 * s.escapes - 4 * s.rejectedGood - 6 * s.wrongProg - 10 * s.broken - 5 * s.barOut); },
   report() {
     const s = st.stats;
     return `<h2 style="margin-top:14px">Your CNC cell</h2><dl class="kv">

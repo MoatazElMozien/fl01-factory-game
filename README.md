@@ -1,44 +1,43 @@
-# FL-01 Factory Game
+# FL-01 Factory
 
-> v0: the Site Experience. The full game (jobs, shift mode, sandbox, realistic assets) is being built on top of this.
+A 3D factory game of the **FL-01 flashlight plant** (IME 411 Facilities Planning, E-JUST), built at true scale from the team's Revit model and driven by the project's own numbers: takt 182.6 s, cycle times, the from-to chart, the route sheets and the BOMs.
 
-A playable 3D walkthrough of the **FL-01 flashlight factory** (IME 411 Facilities Planning, E-JUST), built at true scale from the team's Revit model (56 × 24 m, 1,344 m²).
+## ▶ Play
+**https://moatazelmozien.github.io/fl01-factory-game/play/**
 
-Drive in from the public road, pass the main gate and security, park in the 60° car park, walk through the staff entrance and watch the shift run: operators at their real Revit stations, machine status beacons, and a cart for every trip in the from-to chart, all driven by the project's simulation model.
+The first version (drive in, park, walk the site) is still at https://moatazelmozien.github.io/fl01-factory-game/
 
-## ▶ Play online
-Open the GitHub Pages link of this repository (Settings → Pages).
-
-## ▶ Play on your computer
-1. **Code → Download ZIP**, then extract it.
-2. **Windows:** double-click `PLAY-Windows.bat`  ·  **Mac / Linux:** run `./play-mac-linux.sh`
-3. The game opens in your browser at `http://localhost:8080`.
-
-> Opening `index.html` directly (file://) does not work: browsers block loading the 3D model from disk. The two scripts start a tiny local server for you.
+## Modes
+- **Start a shift:** pick a job and play a 7-hour shift compressed into about 20 minutes, graded at the end.
+  - **CNC operator** (CN-1 Haas ST-25 + bar feeder, CN-2 Mini Mill): bars, programs O01101 / O01102, insert wear, alarms, mill loading, deburr and check (route 0101-0601).
+  - **Packer** (PK-1, op 0708): retail box per variant, protective insert, SKU label FL01-ASM-B/M/P, 20 per master carton.
+  - **Shift supervisor:** walk the floor and watch the plan.
+  - Assembler and material handler: in development.
+- **Sandbox:** explore freely and change the simulation speed.
 
 ## Controls
 | | |
 |---|---|
-| **Drive** | `W` `S` throttle / brake · `A` `D` steer · `Space` handbrake · `C` camera · `E` get out · `R` reset car |
-| **Walk** | `W` `A` `S` `D` move · click + mouse to look (drag also works) · `Shift` run · `V` first / third person · `E` use / drive |
-| **Overview** | drag to orbit · right-drag to pan · scroll to zoom · `R` roof on/off |
-| **Simulation** | 1× / 10× / 60× speed buttons at the top |
+| Move | `W` `A` `S` `D`, `Shift` to run |
+| Views | `Tab`: map (Factorio-style) / third person / first person |
+| Map | mouse wheel zoom, click a machine, `Alt` info icons and from-to flow arrows |
+| Look | click the view, then the mouse (right-drag also works), `Esc` frees the mouse |
+| Jobs | `E` use, plus the keys shown on each control panel |
+| Sound | `M` on/off |
 
-Beacons: 🟢 working · 🟠 waiting for material · 🔴 breakdown.
+## Play offline
+Download the ZIP, then run `PLAY-Windows.bat` (Windows) or `play-mac-linux.sh`. Opening `index.html` directly does not work (browsers block loading the 3D model from disk).
+
+## Project layout
+- `game/`: source (TypeScript, three.js r187, Vite). `npm install` then `npm run build`.
+- `play/`: the built game served by GitHub Pages.
+- `tools/`: the CC0 asset downloader.
+- Root `index.html`: v0 site experience.
 
 ## What comes from where
-- **Revit model:** building, walls and door openings, all equipment and floor zones, parking / plaza / security pads.
-- **Report:** department blocks, 4 m main aisle, cycle times, from-to chart trips (simulation engine).
-- **Added for the experience:** public road, gate, stall markings, fence, trees and landscaping.
+- **Revit model:** building, walls and openings, every piece of equipment and floor zone, car park, plaza and security pads.
+- **Report:** department blocks, 4 m aisle, takt, cycle times, from-to trips, route sheets, BOMs, 20 units per master carton.
+- **Illustrative (not in the report):** body diameter and slot tolerances, insert wear rate, bar quantities, road, gate and landscaping.
 
-## Files
-- `index.html`, `js/app.js`: the experience (three.js r128)
-- `js/core.js`: the factory simulation engine
-- `factory-model.txt`: the Revit export (glTF, meshopt-compressed, base64)
-- `data/factory_register.json`: equipment register exported from the Revit model
-
----
-### بالعربي
-- **أونلاين:** افتح لينك الـGitHub Pages بتاع الريبو.
-- **على جهازك:** Code ← Download ZIP، فك الضغط، ودوس دبل كليك على `PLAY-Windows.bat`. اللعبة هتفتح في المتصفح.
-- **ملحوظة:** لو فتحت `index.html` على طول مش هيشتغل، لأن المتصفح بيمنع تحميل الموديل من الهارد. عشان كده لازم تشغلها من الملفات اللي فوق.
+## Credits
+FL-01 team: Mazen Mohamed, Eyad Mohamed, Doha Tamer, Lara Farahat, Moataz. Textures, skies and props: Poly Haven and ambientCG (CC0). Worker rig: three.js example character. Engine: three.js.

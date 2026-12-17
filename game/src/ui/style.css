@@ -122,3 +122,4 @@ select,input[type=range]{font:inherit;font-size:15px;color:var(--ink);background
 .scr .flow{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:8px;font-size:12px}
 .scr .pstep{padding:2px 8px;border:1px solid #1d3a2a;border-radius:9px;color:#6c9b80}.scr .pstep.on{background:#1d4a32;color:#e6fff0;border-color:#3ddc84}
 .scr .arr{color:#335a44}
+.swi{margin:0 0 10px;padding-left:20px;line-height:1.55}.swi li{margin:4px 0}

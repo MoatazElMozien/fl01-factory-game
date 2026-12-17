@@ -124,6 +124,7 @@ export const packerJob: Job = {
     (window as any).promptMsg(st.near ? '' : 'Go to the pack bench PK-1');
     render();
   },
+  score() { const s = st.stats; if (!s.packed) return 0; return Math.max(0, Math.round(100 * s.right / s.packed) - Math.max(0, s.maxQueue - 3) * 4); },
   report() {
     const s = st.stats, avg = s.times.length ? s.times.reduce((a, b) => a + b, 0) / s.times.length : 0;
     return `<h2 style="margin-top:14px">Your pack bench</h2><dl class="kv">

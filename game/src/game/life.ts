@@ -6,6 +6,7 @@ import { R, DEPT, BLOCK, rng } from '../world/layout';
 import { factory } from '../world/factory';
 import { Person } from '../world/people';
 import { solid, pbr } from '../engine/assets';
+import { MachineSound } from '../engine/audio';
 
 const rnd = rng(99);
 export const STATIONS = [
@@ -27,7 +28,7 @@ export const STATE_TXT = { busy: 'Working', idle: 'Waiting for material', down: 
 export const life = {
   S: null as any, speed: 10, acc: 0, scene: null as THREE.Scene | null,
   ops: [] as { m: string; eq: string; w: Person; manual?: boolean }[], staff: [] as Person[],
-  beacons: {} as Record<string, { lamp: THREE.Mesh; mat: THREE.MeshStandardMaterial; state: string }>,
+  beacons: {} as Record<string, { lamp: THREE.Mesh; mat: THREE.MeshStandardMaterial; state: string; snd: MachineSound }>,
   carts: [] as { g: THREE.Group; p: Person; path: THREE.Vector3[]; i: number; wait: number }[],
   sup: null as null | { w: Person; x: number; dir: number; pause: number },
   listeners: [] as ((e: any) => void)[], playerPos: null as THREE.Vector3 | null, paused: false
@@ -57,7 +58,9 @@ export function buildLife(scene: THREE.Scene) {
     const mat = new THREE.MeshStandardMaterial({ color: BEACON.busy, emissive: BEACON.busy, emissiveIntensity: 2.5, roughness: .3 });
     const lamp = new THREE.Mesh(new THREE.CylinderGeometry(.08, .08, .18, 14), mat); lamp.position.y = .48; g.add(lamp);
     g.position.set(b.max.x - .15, b.max.y, b.min.z + .15); scene.add(g);
-    life.beacons[code] = { lamp, mat, state: 'busy' };
+    const kind = code === 'CN-1' || code === 'CN-2' ? 'spindle' : code === 'ST-1' ? 'press' : /MO-1|RF-2|RF-4|QA-1/.test(code) ? 'motor' : 'bench';
+    const snd = new MachineSound(kind as any, g, kind === 'spindle' ? .55 : kind === 'press' ? .7 : kind === 'motor' ? .35 : .4);
+    life.beacons[code] = { lamp, mat, state: 'busy', snd };
   }
   for (const [x, y, eq, dept, kind] of STAFF) {
     const w = new Person(dept ? DEPT[dept][1] : 0x1d2129, dept ? 0xffcc33 : null, { hiVis: !!dept });
@@ -109,6 +112,7 @@ export function lifeStep(dt: number) {
     const b = life.beacons[code]; if (!b || b.state === st) continue; b.state = st;
     b.mat.color.setHex((BEACON as any)[st]); b.mat.emissive.setHex((BEACON as any)[st]);
   }
+  for (const b of Object.values(life.beacons)) b.snd.set(b.state === 'busy', dt);
   for (const b of Object.values(life.beacons)) b.mat.emissiveIntensity = b.state === 'down' ? 1.5 + Math.sin(performance.now() / 90) * 1.4 : 2.5;
   for (const w of life.staff) w.update(dt);
   const sp = life.sup!;

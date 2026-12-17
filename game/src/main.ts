@@ -9,6 +9,8 @@ import { life, buildLife, lifeStep, newShift, opState, STATIONS, STATE_TXT, BEAC
 import { player, initPlayer, updatePlayer, bindLook, requestLook, setView, keys, View } from './game/player';
 import { SHIFT } from './sim/core.js';
 import { jobs, Job } from './game/jobs';
+import { initAudio, ambience, cue, toggleMute, audio } from './engine/audio';
+import { buildFlows, updateFlows } from './game/flows';
 
 const $ = (id: string) => document.getElementById(id)!;
 const canvas = $('c') as HTMLCanvasElement;
@@ -36,7 +38,7 @@ async function boot() {
   scene.add(new THREE.HemisphereLight(0xe4eefa, 0x6b665e, 0.55));   // soft fill so shaded sides and the interior are not murky
   scene.add(buildSite());
   await buildFactory(scene);
-  buildLife(scene); newShift({ seed: 11 });
+  buildLife(scene); newShift({ seed: 11 }); buildFlows(scene);
   initPlayer(scene); bindLook(canvas);
   setRoofVisible(true);
   $('boot').classList.add('hidden'); showMenu();
@@ -54,13 +56,14 @@ const panes: Record<string, () => string> = {
   howto: () => `<div class="panel"><h2>How to play</h2><dl class="kv">
     <dt>Move</dt><dd><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> · <kbd>Shift</kbd> run</dd>
     <dt>Views</dt><dd><kbd>Tab</kbd> map → third person → first person</dd>
-    <dt>Map view</dt><dd>Mouse wheel zooms · click a machine to inspect it · <kbd>Alt</kbd> shows info icons</dd>
+    <dt>Map view</dt><dd>Mouse wheel zooms · click a machine to inspect it · <kbd>Alt</kbd> shows info icons and the from-to flows</dd>
     <dt>Walking</dt><dd>Click the view to look with the mouse (right-drag also works) · <kbd>Esc</kbd> frees the mouse</dd>
     <dt>Interact</dt><dd><kbd>E</kbd> when a prompt appears</dd>
     <dt>Time</dt><dd>Pause, 1×, 10×, 60× in the top bar</dd>
     <dt>Beacons</dt><dd><span class="st-busy">● working</span> · <span class="st-idle">● waiting</span> · <span class="st-down">● breakdown</span></dd></dl></div>`,
   settings: () => `<div class="panel"><h2>Settings</h2><dl class="kv">
-    <dt>Graphics</dt><dd><select id="qSel"><option value="high">High (ambient occlusion, bloom)</option><option value="medium">Medium (bloom)</option><option value="low">Low (fastest)</option></select></dd></dl>
+    <dt>Graphics</dt><dd><select id="qSel"><option value="high">High (ambient occlusion, bloom)</option><option value="medium">Medium (bloom)</option><option value="low">Low (fastest)</option></select></dd>
+    <dt>Sound</dt><dd><button class="btn" id="sndBtn">${audio.muted ? 'Sound is off' : 'Sound is on'}</button> <kbd>M</kbd></dd></dl>
     <p>Set Low on older laptops or a projector PC if the picture stutters.</p></div>`,
   credits: () => `<div class="panel"><h2>Credits</h2><p><b>Factory design:</b> FL-01 team (Mazen Mohamed, Eyad Mohamed, Doha Tamer, Lara Farahat, Moataz) · IME 411 Facilities Planning, E-JUST.</p>
     <p><b>Model:</b> the team's Revit model, exported at true scale. <b>Plant numbers:</b> the project report (takt, cycle times, from-to chart, route sheets, BOM).</p>
@@ -75,7 +78,7 @@ function openPane(p: string) {
   $('menupane').innerHTML = panes[p]();
   document.querySelectorAll('#mainnav button').forEach(b => b.classList.toggle('on', (b as HTMLElement).dataset.act === p));
   if (p === 'sandbox') $('goSandbox').onclick = () => startSandbox();
-  if (p === 'settings') { const s = $('qSel') as HTMLSelectElement; s.value = R3.quality; s.onchange = () => R3.setQuality(s.value as Quality); }
+  if (p === 'settings') { const s = $('qSel') as HTMLSelectElement; s.value = R3.quality; s.onchange = () => R3.setQuality(s.value as Quality); $('sndBtn').onclick = () => { initAudio(camera); $('sndBtn').textContent = toggleMute() ? 'Sound is off' : 'Sound is on'; }; }
   if (p === 'shift') {
     let pick: string | null = null;
     document.querySelectorAll('.job').forEach(el => (el as HTMLElement).onclick = () => {
@@ -100,7 +103,16 @@ function startSandbox() {
 function startShift(id: string) {
   game.mode = 'shift'; stopJob(); newShift(); enterGame(); setSpeed(jobs[id].speed);
   game.job = jobs[id]; game.job.start({ life, player, toast, hint, panel: $('job'), setView, scene });
-  toast(`Clocked in as ${jobs[id].title}`);
+  const w = jobs[id].swi;
+  if (w) {
+    life.paused = true;
+    $('modalbox').innerHTML = `<h2>Work instructions</h2><p style="margin:0 0 10px"><b style="color:var(--ink)">${w.title}</b></p>
+      <ol class="swi">${w.steps.map(([op, t]) => `<li>${op ? `<span class="chip">${op}</span> ` : ''}${t}</li>`).join('')}</ol>
+      <p><b style="color:var(--acc2)">Goal:</b> ${w.goal}</p><p class="small">${w.keys}</p>
+      <div class="row"><button class="btn go" id="swiGo">Clock in and start</button></div>`;
+    $('modal').classList.remove('hidden');
+    $('swiGo').onclick = () => { $('modal').classList.add('hidden'); life.paused = life.speed === 0; toast(`Clocked in as ${jobs[id].title}`); };
+  }
 }
 function stopJob() { if (game.job) { game.job.stop(); game.job = null; } $('job').classList.add('hidden'); }
 
@@ -119,7 +131,12 @@ addEventListener('keydown', e => {
   if (e.code === 'AltLeft' || e.code === 'AltRight') { e.preventDefault(); game.alt = !game.alt; }
   if (e.code === 'Escape' && !document.pointerLockElement) showMenu('shift');
   if (e.code === 'KeyE') game.job?.interact?.();
+  if (e.code === 'KeyM') toast(toggleMute() ? 'Sound off (M)' : 'Sound on (M)');
 });
+// audio needs a user gesture: start it on the first click or key, and click sounds on buttons
+const unlock = () => { initAudio(camera); };
+addEventListener('pointerdown', unlock); addEventListener('keydown', unlock);
+addEventListener('click', e => { if ((e.target as HTMLElement).closest('button')) cue('click'); });
 canvas.addEventListener('click', e => {
   if (game.mode === 'menu') return;
   if (player.view === 'map') { game.selected = pick(e.clientX, e.clientY); } else requestLook(canvas);
@@ -129,6 +146,7 @@ canvas.addEventListener('mousemove', e => { if (player.view === 'map' && game.mo
 let toastN = 0;
 export function toast(msg: string, kind: '' | 'ok' | 'bad' = '', ms = 3200) {
   const d = document.createElement('div'); d.textContent = msg; if (kind) d.className = kind; $('toast').appendChild(d);
+  if (kind === 'bad') cue('bad'); else if (kind === 'ok') cue('ok'); else cue('pick');
   if (++toastN > 40) toastN = 0; setTimeout(() => d.remove(), ms);
   while ($('toast').children.length > 3) $('toast').firstChild!.remove();
 }
@@ -238,16 +256,18 @@ function drawMini() {
 addEventListener('resize', () => { miniBase = null; });
 life.listeners.push(e => {
   if (game.mode === 'menu') return;
-  if (e.type === 'down') toast(`⚠ ${life.S.machine(e.m).name} broke down · maintenance called`, 'bad');
+  if (e.type === 'down') { toast(`⚠ ${life.S.machine(e.m).name} broke down · maintenance called`, 'bad'); cue('alarm'); }
   if (e.type === 'up') toast(`${life.S.machine(e.m).name} is running again`, 'ok', 2200);
   if (e.type === 'shiftEnd') shiftReport();
 });
 function shiftReport() {
   const S = life.S, pct = 100 * S.good / S.target;
-  const grade = pct >= 100 ? 'A' : pct >= 95 ? 'B' : pct >= 85 ? 'C' : pct >= 70 ? 'D' : 'F';
+  // plant output counts for everyone; in a job, your own quality score counts too
+  const own = game.job?.score ? game.job.score() : null, mix = own === null ? pct : pct * .6 + own * .4;
+  const grade = mix >= 97 ? 'A' : mix >= 90 ? 'B' : mix >= 80 ? 'C' : mix >= 65 ? 'D' : 'F';
   const extra = game.job?.report?.() ?? '';
   $('modalbox').innerHTML = `<h2>End of shift</h2><div class="row" style="align-items:flex-end;gap:22px"><div class="grade">${grade}</div><dl class="kv">
-    <dt>Good units</dt><dd>${S.good} / ${Math.round(S.target)} target</dd><dt>Scrapped</dt><dd>${S.scrap}</dd><dt>Breakdowns</dt><dd>${S.downs}</dd><dt>Cart trips</dt><dd>${S.trips} (plan ${S.tripPlan.toFixed(1)})</dd></dl></div>${extra}
+    <dt>Good units</dt><dd>${S.good} / ${Math.round(S.target)} target (${pct.toFixed(0)}%)</dd>${own !== null ? `<dt>Your job score</dt><dd>${own.toFixed(0)} / 100</dd>` : ''}<dt>Scrapped</dt><dd>${S.scrap}</dd><dt>Breakdowns</dt><dd>${S.downs}</dd><dt>Cart trips</dt><dd>${S.trips} (plan ${S.tripPlan.toFixed(1)})</dd></dl></div>${extra}
     <div class="row"><button class="btn go" id="again">Play another shift</button><button class="btn" id="tomenu">Main menu</button></div>`;
   $('modal').classList.remove('hidden');
   $('again').onclick = () => { $('modal').classList.add('hidden'); game.job ? startShift(game.job.id) : startSandbox(); };
@@ -287,11 +307,11 @@ function loop() {
   } else {
     updatePlayer(dt, camera);
     setRoofVisible(player.view !== 'map' && player.inside);
-    game.job?.update?.(dt);
+    game.job?.update?.(dt); ambience(player.inside, dt);
     const focus = player.view === 'map' ? player.pos : player.pos;
     const e = player.view === 'map' ? (game.hover || game.selected) : nearestAhead();
     highlight(e); entityPanel(e);
-    drawIcons(); drawMini();
+    drawIcons(); drawMini(); updateFlows(dt, game.alt && player.view === 'map');
     if (Math.floor(game.t * 4) !== (loop as any).h) { (loop as any).h = Math.floor(game.t * 4); hud(); }
     R3.followSun(focus, SUN_DIR);
   }
