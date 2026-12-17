@@ -18,6 +18,14 @@ const R3 = new Renderer(canvas);
 const { scene, camera } = R3;
 setAniso(R3.renderer.capabilities.getMaxAnisotropy());
 const SUN_DIR = R(-40, 50, 70).normalize();
+// sun path over the shift (Alexandria, mid-December): low in the south-east at 07:00, highest near 12:00
+function sunAt(simT: number) {
+  const hour = 7 + simT / 3600, a = (hour - 12) / 6 * Math.PI / 2;         // -ve morning, +ve afternoon
+  const elev = Math.max(.18, Math.cos(a) * .62), az = a * .9;              // radians
+  // Revit frame: x east, y north. Sun is south, swinging east -> west through the day
+  const dx = Math.sin(az), dy = -Math.cos(az);
+  return R(dx * Math.cos(elev), dy * Math.cos(elev), Math.sin(elev)).normalize();
+}
 
 // ---------------------------------------------------------------- boot
 onProgress((d, t, label) => {
@@ -60,6 +68,7 @@ const panes: Record<string, () => string> = {
     <dt>Walking</dt><dd>Click the view to look with the mouse (right-drag also works) · <kbd>Esc</kbd> frees the mouse</dd>
     <dt>Interact</dt><dd><kbd>E</kbd> when a prompt appears</dd>
     <dt>Time</dt><dd>Pause, 1×, 10×, 60× in the top bar</dd>
+    <dt>Statistics</dt><dd><kbd>P</kbd> production chart, utilization and buffers</dd>
     <dt>Beacons</dt><dd><span class="st-busy">● working</span> · <span class="st-idle">● waiting</span> · <span class="st-down">● breakdown</span></dd></dl></div>`,
   settings: () => `<div class="panel"><h2>Settings</h2><dl class="kv">
     <dt>Graphics</dt><dd><select id="qSel"><option value="high">High (ambient occlusion, bloom)</option><option value="medium">Medium (bloom)</option><option value="low">Low (fastest)</option></select></dd>
@@ -124,6 +133,7 @@ function setSpeed(s: number) {
 document.querySelectorAll('#speeds button').forEach(b => (b as HTMLElement).onclick = () => setSpeed(+(b as HTMLElement).dataset.s!));
 document.querySelectorAll('#views button').forEach(b => (b as HTMLElement).onclick = () => { setView((b as HTMLElement).dataset.v as View); });
 $('altBtn').onclick = () => { game.alt = !game.alt; };
+$('statsBtn').onclick = () => toggleStats();
 $('menuBtn').onclick = () => showMenu('shift');
 addEventListener('keydown', e => {
   if (game.mode === 'menu') return;
@@ -132,6 +142,7 @@ addEventListener('keydown', e => {
   if (e.code === 'Escape' && !document.pointerLockElement) showMenu('shift');
   if (e.code === 'KeyE') game.job?.interact?.();
   if (e.code === 'KeyM') toast(toggleMute() ? 'Sound off (M)' : 'Sound on (M)');
+  if (e.code === 'KeyP') toggleStats();
 });
 // audio needs a user gesture: start it on the first click or key, and click sounds on buttons
 const unlock = () => { initAudio(camera); };
@@ -313,7 +324,7 @@ function loop() {
     highlight(e); entityPanel(e);
     drawIcons(); drawMini(); updateFlows(dt, game.alt && player.view === 'map');
     if (Math.floor(game.t * 4) !== (loop as any).h) { (loop as any).h = Math.floor(game.t * 4); hud(); }
-    R3.followSun(focus, SUN_DIR);
+    SUN_DIR.lerp(sunAt(life.S?.t ?? 0), Math.min(1, dt * 2)).normalize(); R3.followSun(focus, SUN_DIR);
   }
   if (game.mode === 'menu') R3.followSun(R(30, -10), SUN_DIR);
   if (site.barrier) { const near = player.pos.distanceTo(R(GATE_X, SITE.y1)) < 7; site.barrier.open += ((near ? 1 : 0) - site.barrier.open) * .05; site.barrier.solid.off = site.barrier.open > .45; site.barrier.arm.rotation.z = site.barrier.open * Math.PI / 2 * .95; }
@@ -321,4 +332,30 @@ function loop() {
   R3.render();
   (window as any).FRAMES = ((window as any).FRAMES || 0) + 1;
   if (!(window as any).NOLOOP) requestAnimationFrame(loop);
+}
+
+// ---------------------------------------------------------------- production statistics (P)
+let statsOpen = false, statsTimer = 0;
+function toggleStats() { statsOpen = !statsOpen; $('stats').classList.toggle('hidden', !statsOpen); if (statsOpen) drawStats(); }
+setInterval(() => { if (statsOpen) drawStats(); }, 1000);
+function drawStats() {
+  const S = life.S; if (!S) return;
+  const W = 560, H = 170, pad = 30, maxT = SHIFT, maxY = Math.max(S.target * 1.1, S.good + 5);
+  const X = (t: number) => pad + (W - pad - 8) * t / maxT, Y = (v: number) => H - 22 - (H - 34) * v / maxY;
+  const pts = [[0, 0], ...S.series.map((r: number[]) => [r[0], r[1]]), [S.t, S.good]];
+  const path = pts.map((p, i) => `${i ? 'L' : 'M'}${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join('');
+  const hours = [0, 1, 2, 3, 4, 5, 6, 7].map(h => `<text x="${X(h * 3600)}" y="${H - 6}" text-anchor="middle">${String(7 + h).padStart(2, '0')}:00</text>`).join('');
+  const chart = `<svg viewBox="0 0 ${W} ${H}" class="chart"><line x1="${X(0)}" y1="${Y(0)}" x2="${X(maxT)}" y2="${Y(S.target)}" class="plan"/>
+    <text x="${X(maxT) - 4}" y="${Y(S.target) - 6}" text-anchor="end" class="planl">plan ${Math.round(S.target)}</text>
+    <path d="${path}" class="act"/><circle cx="${X(S.t)}" cy="${Y(S.good)}" r="4" class="dot"/>${hours}</svg>`;
+  const rows = S.M.map((m: any) => {
+    const u = S.t ? 100 * m.busyT / S.t / m.sv.length : 0, d = S.t ? 100 * m.downT / S.t / m.sv.length : 0;
+    return `<div class="urow"><span>${m.name}</span><div class="ubar"><i style="width:${u.toFixed(1)}%"></i><i class="dn" style="width:${d.toFixed(1)}%"></i></div><b>${u.toFixed(0)}%</b></div>`;
+  }).join('');
+  const bufs: [string, string][] = [['body', 'Bodies at kitting'], ['refl', 'Reflectors'], ['cont', 'Contacts'], ['pcba', 'PCBAs'], ['ring', 'Retaining rings'], ['head', 'Head housings'], ['button', 'Buttons'], ['kit', 'Kits waiting'], ['qtp', 'Waiting to pack']];
+  const buf = bufs.map(([k, n]) => `<div class="bf"><small>${n}</small><b>${S.has(k)}</b></div>`).join('');
+  $('stats').innerHTML = `<div class="sh"><h3>Production statistics</h3><button class="btn" id="stClose">Close <kbd>P</kbd></button></div>
+    <div class="kpis"><div><small>Good units</small><b>${S.good}</b></div><div><small>Plan by now</small><b>${Math.round(S.target * S.t / SHIFT)}</b></div><div><small>Scrap</small><b>${S.scrap}</b></div><div><small>Breakdowns</small><b>${S.downs}</b></div><div><small>Cart trips / plan</small><b>${S.trips} / ${(S.tripPlan * S.t / SHIFT).toFixed(0)}</b></div><div><small>Travel so far</small><b>${S.tm.toFixed(0)} m</b></div></div>
+    ${chart}<h4>Utilization this shift <span class="lg"><i></i>working <i class="dn"></i>down</span></h4><div class="urows">${rows}</div><h4>Buffers</h4><div class="bufs">${buf}</div>`;
+  $('stClose').onclick = () => toggleStats();
 }

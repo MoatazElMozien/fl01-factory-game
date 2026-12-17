@@ -123,3 +123,15 @@ select,input[type=range]{font:inherit;font-size:15px;color:var(--ink);background
 .scr .pstep{padding:2px 8px;border:1px solid #1d3a2a;border-radius:9px;color:#6c9b80}.scr .pstep.on{background:#1d4a32;color:#e6fff0;border-color:#3ddc84}
 .scr .arr{color:#335a44}
 .swi{margin:0 0 10px;padding-left:20px;line-height:1.55}.swi li{margin:4px 0}
+
+#stats{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(640px,96vw);max-height:86vh;overflow:auto;padding:14px 16px;z-index:5}
+#stats .sh{display:flex;justify-content:space-between;align-items:center}#stats h3{margin:0;font-size:19px}#stats h4{margin:12px 0 6px;font-size:14px;color:var(--mut);display:flex;gap:10px;align-items:center}
+#stats .kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:10px 0}
+#stats .kpis div{background:var(--steel3);border:1px solid #0d0f12;border-radius:3px;padding:6px 8px}#stats .kpis small{display:block;color:var(--mut);font-size:11px}#stats .kpis b{font-size:18px;font-variant-numeric:tabular-nums}
+.chart{width:100%;height:auto;background:var(--steel3);border:1px solid #0d0f12;border-radius:3px}
+.chart text{fill:#8b939d;font-size:10px;font-family:var(--font)}.chart .plan{stroke:#8b939d;stroke-dasharray:5 4;stroke-width:1.5}.chart .planl{fill:#b9c0c8}
+.chart .act{fill:none;stroke:var(--acc);stroke-width:2.5}.chart .dot{fill:var(--acc)}
+.urows{display:grid;gap:4px}.urow{display:grid;grid-template-columns:120px 1fr 42px;gap:8px;align-items:center;font-size:13px}.urow b{text-align:right;font-variant-numeric:tabular-nums}
+.ubar{height:12px;background:var(--steel3);border:1px solid #0d0f12;border-radius:2px;display:flex;overflow:hidden}.ubar i{display:block;height:100%;background:var(--ok)}.ubar i.dn{background:var(--bad)}
+.lg{font-size:12px;font-weight:400;display:flex;gap:6px;align-items:center}.lg i{display:inline-block;width:10px;height:10px;background:var(--ok);border-radius:2px}.lg i.dn{background:var(--bad)}
+.bufs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.bf{background:var(--steel3);border:1px solid #0d0f12;border-radius:3px;padding:5px 8px}.bf small{display:block;color:var(--mut);font-size:11px}.bf b{font-variant-numeric:tabular-nums}
