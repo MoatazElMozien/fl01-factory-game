@@ -3,6 +3,7 @@
 import type * as THREE from 'three';
 import { setManual } from './life';
 import { cncJob } from './cnc';
+import { packerJob } from './packer';
 
 export interface JobCtx { life: any; player: any; toast: (m: string, k?: any, ms?: number) => void; hint: (h: string) => void; panel: HTMLElement; setView: (v: any) => void; scene: THREE.Scene }
 export interface Job {
@@ -21,12 +22,7 @@ jobs.supervisor = {
   report() { return '<p>Supervisor shift: the plant ran on the simulation alone. Try the operator jobs to run a machine yourself.</p>'; }
 };
 jobs.cnc = cncJob;
-jobs.packer = {
-  id: 'packer', title: 'Packer', ready: false, speed: 20,
-  blurb: 'Pack every tested flashlight at PK-1: right box and insert for the variant, SKU label, 20 per master carton (op 0708).',
-  chips: ['PK-1', 'Op 0708'],
-  start() {}, stop() {}
-};
+jobs.packer = packerJob;
 jobs.assembler = {
   id: 'assembler', title: 'Assembler', ready: false, speed: 20,
   blurb: 'Build flashlights at S1–S3 from the variant kits at the 182.6 s takt.', chips: ['AS-1', 'Ops 0108–0508'], start() {}, stop() {}
