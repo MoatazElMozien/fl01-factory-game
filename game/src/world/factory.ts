@@ -113,7 +113,10 @@ function floorArt() {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, w * 90 / 640), new THREE.MeshStandardMaterial({ map: tex, transparent: true, depthWrite: false, roughness: .6 }));
     m.rotation.set(-Math.PI / 2, 0, b.band === 'N' ? 0 : Math.PI); m.position.copy(R((b.x0 + b.x1) / 2, b.band === 'N' ? -8.45 : -13.55, .012)); g.add(m);
     // hanging department sign
-    const s = new THREE.Mesh(new THREE.PlaneGeometry(2.2, .84), new THREE.MeshStandardMaterial({ map: textTex([{ t: code, s: 52, c: '#ffb347' }, { t: DEPT[code][0], s: 40 }], { bg: 'rgba(16,20,28,.92)', w: 420, h: 160 }), side: THREE.DoubleSide, roughness: .6 }));
+    // double-faced sign: two single-sided panels back to back so both sides read correctly
+    const s = new THREE.Group(), face = new THREE.MeshStandardMaterial({ map: textTex([{ t: code, s: 52, c: '#ffb347' }, { t: DEPT[code][0], s: 40 }], { bg: 'rgba(16,20,28,.94)', w: 420, h: 160 }), roughness: .6 });
+    const f1 = new THREE.Mesh(new THREE.PlaneGeometry(2.2, .84), face), f2 = new THREE.Mesh(new THREE.PlaneGeometry(2.2, .84), face);
+    f1.position.z = .01; f2.position.z = -.01; f2.rotation.y = Math.PI; s.add(f1, f2);
     s.position.copy(R((b.x0 + b.x1) / 2, b.band === 'N' ? -8.6 : -13.4, 4.4)); g.add(s); factory.signs.push(s);
     for (const dx of [-.9, .9]) { const wire = new THREE.Mesh(new THREE.BoxGeometry(.01, 1.3, .01), solid(0x333333)); wire.position.copy(s.position).add(new THREE.Vector3(dx, 1.07, 0)); g.add(wire); }
   }

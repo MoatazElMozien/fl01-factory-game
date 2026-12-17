@@ -11,6 +11,7 @@ import { SHIFT } from './sim/core.js';
 import { jobs, Job } from './game/jobs';
 import { initAudio, ambience, cue, toggleMute, audio } from './engine/audio';
 import { buildFlows, updateFlows } from './game/flows';
+import { tour, startTour, tourStep, goStop, STOPS } from './game/tour';
 import { car, buildCars, trafficStep, driveStep, startDriving, placeOnRoad, leaveCar } from './game/car';
 
 const $ = (id: string) => document.getElementById(id)!;
@@ -33,7 +34,7 @@ onProgress((d, t, label) => {
   ($('loadfill') as HTMLElement).style.width = (t ? Math.min(100, 100 * d / t) : 0) + '%';
   $('loadtxt').textContent = `${label} · ${(d / 1048576).toFixed(1)} / ${(t / 1048576).toFixed(1)} MB`;
 });
-const game = { mode: 'menu' as 'menu' | 'sandbox' | 'shift', job: null as Job | null, alt: false, selected: null as Equip | null, hover: null as Equip | null, t: 0, arriving: false, byCar: false };
+const game = { mode: 'menu' as 'menu' | 'sandbox' | 'shift' | 'tour', job: null as Job | null, alt: false, selected: null as Equip | null, hover: null as Equip | null, t: 0, arriving: false, byCar: false };
 
 async function boot() {
   // sky: HDR for lighting + reflections, JPG for what you see
@@ -52,7 +53,7 @@ async function boot() {
   setRoofVisible(true);
   $('boot').classList.add('hidden'); showMenu();
   requestAnimationFrame(loop);
-  (window as any).GAME = { game, life, player, factory, R3, setView, startSandbox, startShift, keys };
+  (window as any).GAME = { game, life, player, factory, R3, setView, startSandbox, startShift, keys, tour };
 }
 boot().catch(e => { $('loadtxt').textContent = 'Could not start: ' + e.message; console.error(e); (window as any).BOOTERR = String(e); });
 
@@ -62,6 +63,8 @@ const panes: Record<string, () => string> = {
     <div class="jobs">${Object.values(jobs).map(j => `<div class="job ${j.ready ? '' : 'locked'}" data-job="${j.id}"><b>${j.title}</b><small>${j.blurb}</small><div class="meta">${j.chips.map(c => `<span class="chip">${c}</span>`).join('')}${j.ready ? '' : '<span class="chip soon">In development</span>'}</div></div>`).join('')}</div>
     <div class="row"><button class="btn go" id="goShift" disabled>Clock in</button><label class="small" style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" id="byCar" ${game.byCar ? 'checked' : ''}> Arrive by car</label><span class="small" style="color:var(--mut)" id="jobnote">Choose a job</span></div></div>`,
   sandbox: () => `<div class="panel"><h2>Sandbox</h2><p>No goals, no clock pressure. Walk the plant, switch between the map and walking views, change the simulation speed and click any machine to see what it is doing.</p><div class="row"><button class="btn go" id="goSandbox">Enter the factory</button><button class="btn" id="goDrive">🚗 Drive in from the road</button></div></div>`,
+  tour: () => `<div class="panel"><h2>Guided tour</h2><p>A camera tour of the plant with the report's numbers on screen, made for presenting. It moves on by itself every few seconds, or step through it yourself.</p>
+    <p class="small"><kbd>→</kbd> next · <kbd>←</kbd> back · <kbd>Space</kbd> pause or play · <kbd>Esc</kbd> leave</p><div class="row"><button class="btn go" id="goTour">Start the tour</button></div></div>`,
   howto: () => `<div class="panel"><h2>How to play</h2><dl class="kv">
     <dt>Move</dt><dd><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> · <kbd>Shift</kbd> run</dd>
     <dt>Views</dt><dd><kbd>Tab</kbd> map → third person → first person</dd>
@@ -80,6 +83,7 @@ const panes: Record<string, () => string> = {
     <p><b>Textures and skies:</b> Poly Haven and ambientCG (CC0). <b>Worker rig:</b> three.js example character (Mixamo rig). <b>Engine:</b> three.js.</p></div>`
 };
 function showMenu(pane = 'shift') {
+  if (game.mode === 'tour') endTour();
   if (car.driving) { car.driving = false; for (const r of car.rings) r.visible = false; }
   game.mode = 'menu'; game.arriving = false; $('menu').classList.remove('hidden'); $('hud').classList.add('hidden');
   if (document.pointerLockElement) document.exitPointerLock();
@@ -88,6 +92,7 @@ function showMenu(pane = 'shift') {
 function openPane(p: string) {
   $('menupane').innerHTML = panes[p]();
   document.querySelectorAll('#mainnav button').forEach(b => b.classList.toggle('on', (b as HTMLElement).dataset.act === p));
+  if (p === 'tour') $('goTour').onclick = () => beginTour();
   if (p === 'sandbox') { $('goSandbox').onclick = () => startSandbox(); $('goDrive').onclick = () => startSandbox(true); }
   if (p === 'settings') { const s = $('qSel') as HTMLSelectElement; s.value = R3.quality; s.onchange = () => R3.setQuality(s.value as Quality); $('sndBtn').onclick = () => { initAudio(camera); $('sndBtn').textContent = toggleMute() ? 'Sound is off' : 'Sound is on'; }; }
   if (p === 'shift') {
@@ -106,6 +111,16 @@ document.querySelectorAll('#mainnav button').forEach(b => (b as HTMLElement).onc
 function enterGame() {
   $('menu').classList.add('hidden'); $('hud').classList.remove('hidden');
   setView('map'); life.paused = false;
+}
+function beginTour() {
+  game.mode = 'tour'; stopJob(); newShift({ seed: 9 }); enterGame(); setSpeed(10);
+  $('topbar').querySelectorAll('.seg').forEach((el, i) => (el as HTMLElement).style.display = i === 1 ? '' : 'none');
+  $('mini').style.display = 'none'; $('where').style.display = 'none'; $('hint').innerHTML = '<kbd>→</kbd> next · <kbd>←</kbd> back · <kbd>Space</kbd> pause/play · <kbd>Esc</kbd> leave the tour';
+  startTour(camera); $('caption').classList.remove('hidden');
+}
+function endTour() {
+  $('topbar').querySelectorAll('.seg').forEach(el => (el as HTMLElement).style.display = ''); $('mini').style.display = ''; $('where').style.display = '';
+  $('caption').classList.add('hidden'); tour.on = false; if (statsOpen) toggleStats();
 }
 function arriveByCar() {
   placeOnRoad(); startDriving(); game.arriving = true; life.paused = true;
@@ -145,6 +160,11 @@ $('statsBtn').onclick = () => toggleStats();
 $('menuBtn').onclick = () => showMenu('shift');
 addEventListener('keydown', e => {
   if (game.mode === 'menu') return;
+  if (game.mode === 'tour') {
+    if (e.code === 'ArrowRight') goStop(tour.i + 1, camera); if (e.code === 'ArrowLeft') goStop(tour.i - 1, camera);
+    if (e.code === 'Space') { e.preventDefault(); tour.auto = !tour.auto; toast(tour.auto ? 'Tour playing' : 'Tour paused (arrows to step)'); }
+    if (e.code === 'Escape') showMenu('tour'); return;
+  }
   if (e.code === 'Tab') { e.preventDefault(); setView(player.view === 'map' ? 'third' : player.view === 'third' ? 'first' : 'map'); }
   if (e.code === 'AltLeft' || e.code === 'AltRight') { e.preventDefault(); game.alt = !game.alt; }
   if (e.code === 'Escape' && !document.pointerLockElement) showMenu('shift');
@@ -234,7 +254,7 @@ function hud() {
 // info icons above machines (map "alt mode")
 const icons = $('icons'); const iconEls: Record<string, HTMLElement> = {};
 function drawIcons() {
-  const show = game.alt || player.view === 'map' && player.mapZoom < 30;
+  const show = game.mode === 'tour' ? (tour.t > 3 && STOPS[tour.i].cam[2] < 12) : game.alt || player.view === 'map' && player.mapZoom < 30;
   for (const [code, b] of Object.entries(life.beacons)) {
     let el = iconEls[code]; if (!el) { el = iconEls[code] = document.createElement('div'); el.className = 'ico'; icons.appendChild(el); }
     if (!show) { el.style.display = 'none'; continue; }
@@ -323,6 +343,14 @@ function loop() {
     // slow cinematic orbit behind the menu
     const a = game.t * .04; camera.fov = 45; camera.position.copy(R(30 + Math.cos(a) * 70, -10 + Math.sin(a) * 70, 34)); camera.lookAt(R(30, -10, 0)); camera.updateProjectionMatrix();
     setRoofVisible(false); player.person!.root.visible = false;
+  } else if (game.mode === 'tour') {
+    const st = tourStep(dt, camera); player.person!.root.visible = false;
+    setRoofVisible(!!st.roof); updateFlows(dt, !!st.flows);
+    if (!!st.stats !== statsOpen) toggleStats();
+    const cap = `<div class="cn">${tour.i + 1} / ${STOPS.length}</div><h2>${st.t}</h2><p>${st.d}</p><div class="cbar"><i style="width:${tour.auto ? Math.min(100, 100 * tour.t / tour.dur) : 0}%"></i></div>`;
+    if ($('caption').dataset.h !== cap.slice(0, 200) + Math.round(tour.t * 4)) { $('caption').innerHTML = cap; $('caption').dataset.h = cap.slice(0, 200) + Math.round(tour.t * 4); }
+    drawIcons(); R3.followSun(R(30, -10), SUN_DIR);
+    if (Math.floor(game.t * 4) !== (loop as any).h) { (loop as any).h = Math.floor(game.t * 4); hud(); }
   } else {
     if (car.driving) { promptMsg(driveStep(dt, camera, toast)); }
     else updatePlayer(dt, camera);
