@@ -1,0 +1,304 @@
+import * as THREE from 'three';
+import { Renderer, Quality } from './engine/render';
+import { loadHDR, onProgress, setAniso } from './engine/assets';
+import { buildSite, site } from './world/site';
+import { buildFactory, factory, setRoofVisible, Equip } from './world/factory';
+import { loadPeople } from './world/people';
+import { R, DEPT, BLOCK, SITE, ROAD_Y, GATE_X, PARK, PLAZA, fromThree, deptAt } from './world/layout';
+import { life, buildLife, lifeStep, newShift, opState, STATIONS, STATE_TXT, BEACON } from './game/life';
+import { player, initPlayer, updatePlayer, bindLook, requestLook, setView, keys, View } from './game/player';
+import { SHIFT } from './sim/core.js';
+import { jobs, Job } from './game/jobs';
+
+const $ = (id: string) => document.getElementById(id)!;
+const canvas = $('c') as HTMLCanvasElement;
+const R3 = new Renderer(canvas);
+const { scene, camera } = R3;
+setAniso(R3.renderer.capabilities.getMaxAnisotropy());
+const SUN_DIR = R(-40, 50, 70).normalize();
+
+// ---------------------------------------------------------------- boot
+onProgress((d, t, label) => {
+  ($('loadfill') as HTMLElement).style.width = (t ? Math.min(100, 100 * d / t) : 0) + '%';
+  $('loadtxt').textContent = `${label} · ${(d / 1048576).toFixed(1)} / ${(t / 1048576).toFixed(1)} MB`;
+});
+const game = { mode: 'menu' as 'menu' | 'sandbox' | 'shift', job: null as Job | null, alt: false, selected: null as Equip | null, hover: null as Equip | null, t: 0 };
+
+async function boot() {
+  // sky: HDR for lighting + reflections, JPG for what you see
+  const [hdr] = await Promise.all([loadHDR('hausdorf_clear_sky_1k', 2063616), loadPeople()]);
+  const pm = new THREE.PMREMGenerator(R3.renderer);
+  scene.environment = pm.fromEquirectangular(hdr).texture; scene.environmentIntensity = .85; hdr.dispose();
+  const bg = await new THREE.TextureLoader().loadAsync('assets/env/hausdorf_clear_sky_bg.jpg');
+  bg.mapping = THREE.EquirectangularReflectionMapping; bg.colorSpace = THREE.SRGBColorSpace;
+  scene.background = bg; scene.backgroundIntensity = 1; scene.backgroundRotation.y = 1.1; scene.environmentRotation.y = 1.1;
+  scene.fog = new THREE.Fog(0xc9dcea, 220, 700);
+  scene.add(new THREE.HemisphereLight(0xe4eefa, 0x6b665e, 0.55));   // soft fill so shaded sides and the interior are not murky
+  scene.add(buildSite());
+  await buildFactory(scene);
+  buildLife(scene); newShift({ seed: 11 });
+  initPlayer(scene); bindLook(canvas);
+  setRoofVisible(true);
+  $('boot').classList.add('hidden'); showMenu();
+  requestAnimationFrame(loop);
+  (window as any).GAME = { game, life, player, factory, R3, setView, startSandbox, startShift, keys };
+}
+boot().catch(e => { $('loadtxt').textContent = 'Could not start: ' + e.message; console.error(e); (window as any).BOOTERR = String(e); });
+
+// ---------------------------------------------------------------- menu
+const panes: Record<string, () => string> = {
+  shift: () => `<div class="panel"><h2>Start a shift</h2><p>One 7-hour shift of the FL-01 plan (138 good flashlights, takt 182.6 s) compressed into about 20 minutes. Pick your job. Everyone else is run by the plant's simulation.</p>
+    <div class="jobs">${Object.values(jobs).map(j => `<div class="job ${j.ready ? '' : 'locked'}" data-job="${j.id}"><b>${j.title}</b><small>${j.blurb}</small><div class="meta">${j.chips.map(c => `<span class="chip">${c}</span>`).join('')}${j.ready ? '' : '<span class="chip soon">In development</span>'}</div></div>`).join('')}</div>
+    <div class="row"><button class="btn go" id="goShift" disabled>Clock in</button><span class="small" style="color:var(--mut)" id="jobnote">Choose a job</span></div></div>`,
+  sandbox: () => `<div class="panel"><h2>Sandbox</h2><p>No goals, no clock pressure. Walk the plant, switch between the map and walking views, change the simulation speed and click any machine to see what it is doing.</p><div class="row"><button class="btn go" id="goSandbox">Enter the factory</button></div></div>`,
+  howto: () => `<div class="panel"><h2>How to play</h2><dl class="kv">
+    <dt>Move</dt><dd><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> · <kbd>Shift</kbd> run</dd>
+    <dt>Views</dt><dd><kbd>Tab</kbd> map → third person → first person</dd>
+    <dt>Map view</dt><dd>Mouse wheel zooms · click a machine to inspect it · <kbd>Alt</kbd> shows info icons</dd>
+    <dt>Walking</dt><dd>Click the view to look with the mouse (right-drag also works) · <kbd>Esc</kbd> frees the mouse</dd>
+    <dt>Interact</dt><dd><kbd>E</kbd> when a prompt appears</dd>
+    <dt>Time</dt><dd>Pause, 1×, 10×, 60× in the top bar</dd>
+    <dt>Beacons</dt><dd><span class="st-busy">● working</span> · <span class="st-idle">● waiting</span> · <span class="st-down">● breakdown</span></dd></dl></div>`,
+  settings: () => `<div class="panel"><h2>Settings</h2><dl class="kv">
+    <dt>Graphics</dt><dd><select id="qSel"><option value="high">High (ambient occlusion, bloom)</option><option value="medium">Medium (bloom)</option><option value="low">Low (fastest)</option></select></dd></dl>
+    <p>Set Low on older laptops or a projector PC if the picture stutters.</p></div>`,
+  credits: () => `<div class="panel"><h2>Credits</h2><p><b>Factory design:</b> FL-01 team (Mazen Mohamed, Eyad Mohamed, Doha Tamer, Lara Farahat, Moataz) · IME 411 Facilities Planning, E-JUST.</p>
+    <p><b>Model:</b> the team's Revit model, exported at true scale. <b>Plant numbers:</b> the project report (takt, cycle times, from-to chart, route sheets, BOM).</p>
+    <p><b>Textures and skies:</b> Poly Haven and ambientCG (CC0). <b>Worker rig:</b> three.js example character (Mixamo rig). <b>Engine:</b> three.js.</p></div>`
+};
+function showMenu(pane = 'shift') {
+  game.mode = 'menu'; $('menu').classList.remove('hidden'); $('hud').classList.add('hidden');
+  if (document.pointerLockElement) document.exitPointerLock();
+  openPane(pane);
+}
+function openPane(p: string) {
+  $('menupane').innerHTML = panes[p]();
+  document.querySelectorAll('#mainnav button').forEach(b => b.classList.toggle('on', (b as HTMLElement).dataset.act === p));
+  if (p === 'sandbox') $('goSandbox').onclick = () => startSandbox();
+  if (p === 'settings') { const s = $('qSel') as HTMLSelectElement; s.value = R3.quality; s.onchange = () => R3.setQuality(s.value as Quality); }
+  if (p === 'shift') {
+    let pick: string | null = null;
+    document.querySelectorAll('.job').forEach(el => (el as HTMLElement).onclick = () => {
+      const id = (el as HTMLElement).dataset.job!; if (!jobs[id].ready) return;
+      pick = id; document.querySelectorAll('.job').forEach(x => x.classList.toggle('sel', x === el));
+      ($('goShift') as HTMLButtonElement).disabled = false; $('jobnote').textContent = jobs[id].title;
+    });
+    $('goShift').onclick = () => pick && startShift(pick);
+  }
+}
+document.querySelectorAll('#mainnav button').forEach(b => (b as HTMLElement).onclick = () => openPane((b as HTMLElement).dataset.act!));
+
+function enterGame() {
+  $('menu').classList.add('hidden'); $('hud').classList.remove('hidden');
+  setView('map'); life.paused = false;
+}
+function startSandbox() {
+  game.mode = 'sandbox'; stopJob(); newShift(); enterGame(); setSpeed(10);
+  hint('<kbd>WASD</kbd> move · <kbd>Tab</kbd> change view · wheel zoom · click a machine · <kbd>Alt</kbd> info icons · <kbd>Esc</kbd> menu');
+  toast('Sandbox · the shift runs on its own. Explore!');
+}
+function startShift(id: string) {
+  game.mode = 'shift'; stopJob(); newShift(); enterGame(); setSpeed(jobs[id].speed);
+  game.job = jobs[id]; game.job.start({ life, player, toast, hint, panel: $('job'), setView, scene });
+  toast(`Clocked in as ${jobs[id].title}`);
+}
+function stopJob() { if (game.job) { game.job.stop(); game.job = null; } $('job').classList.add('hidden'); }
+
+// ---------------------------------------------------------------- HUD
+function setSpeed(s: number) {
+  life.speed = s; life.paused = s === 0;
+  document.querySelectorAll('#speeds button').forEach(b => b.classList.toggle('on', +(b as HTMLElement).dataset.s! === s));
+}
+document.querySelectorAll('#speeds button').forEach(b => (b as HTMLElement).onclick = () => setSpeed(+(b as HTMLElement).dataset.s!));
+document.querySelectorAll('#views button').forEach(b => (b as HTMLElement).onclick = () => { setView((b as HTMLElement).dataset.v as View); });
+$('altBtn').onclick = () => { game.alt = !game.alt; };
+$('menuBtn').onclick = () => showMenu('shift');
+addEventListener('keydown', e => {
+  if (game.mode === 'menu') return;
+  if (e.code === 'Tab') { e.preventDefault(); setView(player.view === 'map' ? 'third' : player.view === 'third' ? 'first' : 'map'); }
+  if (e.code === 'AltLeft' || e.code === 'AltRight') { e.preventDefault(); game.alt = !game.alt; }
+  if (e.code === 'Escape' && !document.pointerLockElement) showMenu('shift');
+  if (e.code === 'KeyE') game.job?.interact?.();
+});
+canvas.addEventListener('click', e => {
+  if (game.mode === 'menu') return;
+  if (player.view === 'map') { game.selected = pick(e.clientX, e.clientY); } else requestLook(canvas);
+});
+canvas.addEventListener('mousemove', e => { if (player.view === 'map' && game.mode !== 'menu') game.hover = pick(e.clientX, e.clientY); });
+
+let toastN = 0;
+export function toast(msg: string, kind: '' | 'ok' | 'bad' = '', ms = 3200) {
+  const d = document.createElement('div'); d.textContent = msg; if (kind) d.className = kind; $('toast').appendChild(d);
+  if (++toastN > 40) toastN = 0; setTimeout(() => d.remove(), ms);
+  while ($('toast').children.length > 3) $('toast').firstChild!.remove();
+}
+function hint(html: string) { $('hint').innerHTML = html; }
+function promptMsg(html: string) { const p = $('prompt'); if (!html) { p.style.display = 'none'; return; } if (p.innerHTML !== html) p.innerHTML = html; p.style.display = 'block'; }
+(window as any).promptMsg = promptMsg;
+
+// map picking: intersect the mouse ray with the floor and find the equipment footprint under it
+const rc = new THREE.Raycaster(), ndc = new THREE.Vector2(), floorPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+function pick(cx: number, cy: number): Equip | null {
+  ndc.set(cx / innerWidth * 2 - 1, -(cy / innerHeight) * 2 + 1); rc.setFromCamera(ndc, camera);
+  const hits = rc.intersectObjects(factory.eqBoxes.map(b => b.e.o), false);
+  if (hits.length) return factory.eqBoxes.find(b => b.e.o === hits[0].object)!.e;
+  const p = new THREE.Vector3(); if (!rc.ray.intersectPlane(floorPlane, p)) return null;
+  const b = factory.eqBoxes.find(b => p.x > b.x0 - .2 && p.x < b.x1 + .2 && p.z > b.z0 - .2 && p.z < b.z1 + .2);
+  return b ? b.e : null;
+}
+function nearestAhead(): Equip | null {
+  const p = player.pos, f = new THREE.Vector3(Math.sin(player.yaw), 0, Math.cos(player.yaw)); let best: Equip | null = null, bd = 2.4;
+  for (const s of factory.eqBoxes) {
+    const cx = Math.max(s.x0, Math.min(p.x, s.x1)), cz = Math.max(s.z0, Math.min(p.z, s.z1)), d = Math.hypot(p.x - cx, p.z - cz); if (d > bd) continue;
+    const mx = (s.x0 + s.x1) / 2 - p.x, mz = (s.z0 + s.z1) / 2 - p.z, ml = Math.hypot(mx, mz) || 1;
+    if ((mx * f.x + mz * f.z) / ml < .35 && d > .6) continue; bd = d; best = s.e;
+  }
+  return best;
+}
+// highlight on hover/select
+const hiMat = new Map<THREE.Mesh, THREE.Material>();
+function highlight(e: Equip | null) {
+  for (const [m, mat] of hiMat) if (!e || m !== e.o) { m.material = mat; hiMat.delete(m); }
+  if (e && !hiMat.has(e.o)) { hiMat.set(e.o, e.o.material as THREE.Material); const c = (e.o.material as THREE.MeshStandardMaterial).clone(); c.emissive = new THREE.Color(0x2a4a7a); c.emissiveIntensity = .9; e.o.material = c; }
+}
+function simMachineFor(code: string) { const st = STATIONS.filter(s => s.eq === code); return st.length ? st.map(s => life.S.machine(s.m)) : []; }
+const BUF_NAME: Record<string, string> = { b1: 'turned bodies', body: 'finished bodies', b2: 'spun reflectors', refl: 'reflectors', cont: 'contacts', pcba: 'PCBAs', kit: 'kits', q12: 'S1→S2', q23: 'S2→S3', q3t: 'to test', qtp: 'to packing', fg: 'packed' };
+function entityPanel(e: Equip | null) {
+  const el = $('entity'); if (!e) { el.classList.add('hidden'); return; }
+  const S = life.S, b = e.bb, ms = simMachineFor(e.code);
+  let html = `<div class="code">${e.code}</div><h3>${e.name}</h3>
+    <div class="line">Department<b>${e.dept ? e.dept + ' · ' + DEPT[e.dept][0] : 'Site'}</b></div>
+    <div class="line">Footprint W×D×H<b>${(b.max.x - b.min.x).toFixed(2)} × ${(b.max.z - b.min.z).toFixed(2)} × ${(b.max.y - b.min.y).toFixed(2)} m</b></div>`;
+  for (const m of ms) {
+    const st = opState(m), s = m.sv[0], prog = s.busy && s.dur ? 100 * (1 - s.rem / s.dur) : 0, u = S.t ? 100 * m.busyT / S.t / m.sv.length : 0;
+    html += `<div class="line">${m.name}<b class="st-${st}">● ${STATE_TXT[st]}</b></div><div class="prog"><i style="width:${prog.toFixed(0)}%;background:${st === 'down' ? 'var(--bad)' : 'var(--ok)'}"></i></div>
+      <div class="line">Utilization (shift)<b>${u.toFixed(0)}%</b></div>`;
+    if (m.ct) html += `<div class="line">Cycle time (report)<b>${m.ct} s</b></div>`;
+    if (m.inp) html += `<div class="line">Input: ${BUF_NAME[m.inp] ?? m.inp}<b>${S.has(m.inp)}</b></div>`;
+    if (m.out && m.out !== 'fg') html += `<div class="line">Output: ${BUF_NAME[m.out] ?? m.out}<b>${S.has(m.out)}</b></div>`;
+    if (m.downT) html += `<div class="line">Downtime<b>${Math.round(m.downT / 60)} min</b></div>`;
+  }
+  if (el.dataset.h !== html) { el.innerHTML = html; el.dataset.h = html; }
+  el.classList.remove('hidden');
+}
+function hud() {
+  const S = life.S; if (!S) return;
+  const m = 7 * 60 + Math.floor(S.t / 60);
+  $('hClock').textContent = `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+  $('hGood').textContent = S.good;
+  $('hPlan').textContent = S.t > 600 ? Math.round(100 * S.good / Math.max(1, S.target * S.t / SHIFT)) + '%' : '-';
+  $('hTrips').textContent = S.trips;
+  document.querySelectorAll('#views button').forEach(b => b.classList.toggle('on', (b as HTMLElement).dataset.v === player.view));
+  $('altBtn').classList.toggle('on', game.alt);
+  const r = fromThree(player.pos), d = deptAt(r.x, r.y);
+  $('where').innerHTML = d ? (d.code ? `<b>${d.code}</b> · ${d.name}` : `<b>${d.name}</b>`) : 'Outside · FL-01 site';
+  $('cross').style.display = player.view === 'first' ? 'block' : 'none';
+}
+// info icons above machines (map "alt mode")
+const icons = $('icons'); const iconEls: Record<string, HTMLElement> = {};
+function drawIcons() {
+  const show = game.alt || player.view === 'map' && player.mapZoom < 30;
+  for (const [code, b] of Object.entries(life.beacons)) {
+    let el = iconEls[code]; if (!el) { el = iconEls[code] = document.createElement('div'); el.className = 'ico'; icons.appendChild(el); }
+    if (!show) { el.style.display = 'none'; continue; }
+    const p = b.lamp.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, .4, 0)).project(camera);
+    if (p.z > 1) { el.style.display = 'none'; continue; }
+    el.style.display = 'flex'; el.style.left = (p.x * .5 + .5) * innerWidth + 'px'; el.style.top = (-p.y * .5 + .5) * innerHeight + 'px';
+    const ms = simMachineFor(code), name = ms.length === 3 ? 'S1 · S2 · S3' : ms[0].name;
+    const html = `<i style="background:#${new THREE.Color((BEACON as any)[b.state]).getHexString()}"></i>${name}`;
+    if (el.dataset.h !== html) { el.innerHTML = html; el.dataset.h = html; }
+  }
+}
+// minimap
+const mini = $('mini') as HTMLCanvasElement, mg = mini.getContext('2d')!; let miniBase: HTMLCanvasElement | null = null;
+const MINI = { x0: SITE.x0 - 4, x1: SITE.x1 + 4, y0: SITE.y0 - 2, y1: ROAD_Y + 8 };
+function miniXY(x: number, y: number) {
+  const W = mini.width, H = mini.height, s = Math.min(W / (MINI.x1 - MINI.x0), H / (MINI.y1 - MINI.y0));
+  return [(W - s * (MINI.x1 - MINI.x0)) / 2 + (x - MINI.x0) * s, (H - s * (MINI.y1 - MINI.y0)) / 2 + (MINI.y1 - y) * s];
+}
+function drawMini() {
+  if (!miniBase) {
+    const dpr = Math.min(devicePixelRatio, 2); mini.width = mini.clientWidth * dpr; mini.height = mini.clientHeight * dpr;
+    const c = document.createElement('canvas'); c.width = mini.width; c.height = mini.height; const g = c.getContext('2d')!;
+    g.fillStyle = '#5f8a4a'; g.fillRect(0, 0, c.width, c.height);
+    const rect = (x0: number, y0: number, x1: number, y1: number, col: string) => { const a = miniXY(x0, y1), b = miniXY(x1, y0); g.fillStyle = col; g.fillRect(a[0], a[1], b[0] - a[0], b[1] - a[1]); };
+    rect(MINI.x0, ROAD_Y - 4.5, MINI.x1, ROAD_Y + 4.5, '#3b3f45'); rect(GATE_X - 3.6, PARK.y1, GATE_X + 3.6, ROAD_Y - 4.5, '#474b52');
+    rect(77.4, -30, 84, 23.75, '#474b52'); rect(56, -24.5, 84, -12, '#474b52'); rect(-14, -36, 84, -29.5, '#474b52'); rect(-14, -36, -7.5, -1, '#474b52'); rect(-14, -9, 0, .5, '#474b52');
+    rect(PARK.x0, PARK.y0, PARK.x1, PARK.y1, '#3b3f45'); rect(PLAZA.x0, PLAZA.y0, PLAZA.x1, PLAZA.y1, '#c9b99f'); rect(0, -24, 56, 0, '#b9bec4');
+    for (const [code, b] of Object.entries(BLOCK)) rect(b.x0 + .3, b.y0 + .3, b.x1 - .3, b.y1 - .3, '#' + new THREE.Color(DEPT[code][1]).getHexString());
+    miniBase = c;
+  }
+  mg.drawImage(miniBase, 0, 0);
+  const s = Math.min(devicePixelRatio, 2);
+  for (const c of life.carts) { const r = fromThree(c.g.position), [x, y] = miniXY(r.x, r.y); mg.fillStyle = '#ffcc33'; mg.fillRect(x - 1.5 * s, y - 1.5 * s, 3 * s, 3 * s); }
+  const r = fromThree(player.pos), [x, y] = miniXY(r.x, r.y), yaw = player.person!.root.rotation.y;
+  mg.save(); mg.translate(x, y); mg.rotate(Math.PI - yaw); mg.fillStyle = '#ff6a1a'; mg.strokeStyle = '#fff'; mg.lineWidth = 1.5 * s;
+  mg.beginPath(); mg.moveTo(0, -7 * s); mg.lineTo(5 * s, 6 * s); mg.lineTo(0, 3 * s); mg.lineTo(-5 * s, 6 * s); mg.closePath(); mg.fill(); mg.stroke(); mg.restore();
+}
+addEventListener('resize', () => { miniBase = null; });
+life.listeners.push(e => {
+  if (game.mode === 'menu') return;
+  if (e.type === 'down') toast(`⚠ ${life.S.machine(e.m).name} broke down · maintenance called`, 'bad');
+  if (e.type === 'up') toast(`${life.S.machine(e.m).name} is running again`, 'ok', 2200);
+  if (e.type === 'shiftEnd') shiftReport();
+});
+function shiftReport() {
+  const S = life.S, pct = 100 * S.good / S.target;
+  const grade = pct >= 100 ? 'A' : pct >= 95 ? 'B' : pct >= 85 ? 'C' : pct >= 70 ? 'D' : 'F';
+  const extra = game.job?.report?.() ?? '';
+  $('modalbox').innerHTML = `<h2>End of shift</h2><div class="row" style="align-items:flex-end;gap:22px"><div class="grade">${grade}</div><dl class="kv">
+    <dt>Good units</dt><dd>${S.good} / ${Math.round(S.target)} target</dd><dt>Scrapped</dt><dd>${S.scrap}</dd><dt>Breakdowns</dt><dd>${S.downs}</dd><dt>Cart trips</dt><dd>${S.trips} (plan ${S.tripPlan.toFixed(1)})</dd></dl></div>${extra}
+    <div class="row"><button class="btn go" id="again">Play another shift</button><button class="btn" id="tomenu">Main menu</button></div>`;
+  $('modal').classList.remove('hidden');
+  $('again').onclick = () => { $('modal').classList.add('hidden'); game.job ? startShift(game.job.id) : startSandbox(); };
+  $('tomenu').onclick = () => { $('modal').classList.add('hidden'); showMenu(); };
+}
+
+// touch controls
+if (matchMedia('(pointer:coarse)').matches) {
+  $('touch').style.display = 'block';
+  const st = $('stick'), knob = st.firstElementChild as HTMLElement; let id: number | null = null, cx = 0, cy = 0;
+  st.addEventListener('pointerdown', e => { id = e.pointerId; const r = st.getBoundingClientRect(); cx = r.left + r.width / 2; cy = r.top + r.height / 2; player.touch.active = true; st.setPointerCapture(id); });
+  st.addEventListener('pointermove', e => { if (e.pointerId !== id) return; let dx = (e.clientX - cx) / 50, dy = (e.clientY - cy) / 50; const L = Math.hypot(dx, dy); if (L > 1) { dx /= L; dy /= L; } player.touch.x = dx; player.touch.y = dy; knob.style.transform = `translate(${dx * 40}px,${dy * 40}px)`; });
+  const end = (e: PointerEvent) => { if (e.pointerId !== id) return; id = null; player.touch.active = false; player.touch.x = player.touch.y = 0; knob.style.transform = ''; };
+  st.addEventListener('pointerup', end); st.addEventListener('pointercancel', end);
+  $('tAct').addEventListener('click', () => game.job?.interact?.());
+}
+
+// ---------------------------------------------------------------- loop
+const clock = new THREE.Clock();
+// adaptive quality: measure real frame rate after entering the game, step down if it is low
+const perf = { frames: 0, t: 0, checked: 0 };
+function adaptQuality(dt: number) {
+  if (game.mode === 'menu' || perf.checked >= 2) return;
+  perf.frames++; perf.t += dt;
+  if (perf.t < 4) return;
+  const fps = perf.frames / perf.t; perf.frames = 0; perf.t = 0; perf.checked++;
+  if (fps < 32 && R3.quality !== 'low') { const q = R3.quality === 'high' ? 'medium' : 'low'; R3.setQuality(q); toast(`Graphics set to ${q} for smoother play (Settings to change)`); }
+}
+function loop() {
+  const raw = clock.getDelta(), dt = Math.min(raw, .05); game.t += dt; adaptQuality(raw);
+  life.playerPos = player.pos;
+  lifeStep(dt);
+  if (game.mode === 'menu') {
+    // slow cinematic orbit behind the menu
+    const a = game.t * .04; camera.fov = 45; camera.position.copy(R(30 + Math.cos(a) * 70, -10 + Math.sin(a) * 70, 34)); camera.lookAt(R(30, -10, 0)); camera.updateProjectionMatrix();
+    setRoofVisible(false); player.person!.root.visible = false;
+  } else {
+    updatePlayer(dt, camera);
+    setRoofVisible(player.view !== 'map' && player.inside);
+    game.job?.update?.(dt);
+    const focus = player.view === 'map' ? player.pos : player.pos;
+    const e = player.view === 'map' ? (game.hover || game.selected) : nearestAhead();
+    highlight(e); entityPanel(e);
+    drawIcons(); drawMini();
+    if (Math.floor(game.t * 4) !== (loop as any).h) { (loop as any).h = Math.floor(game.t * 4); hud(); }
+    R3.followSun(focus, SUN_DIR);
+  }
+  if (game.mode === 'menu') R3.followSun(R(30, -10), SUN_DIR);
+  if (site.barrier) { const near = player.pos.distanceTo(R(GATE_X, SITE.y1)) < 7; site.barrier.open += ((near ? 1 : 0) - site.barrier.open) * .05; site.barrier.solid.off = site.barrier.open > .45; site.barrier.arm.rotation.z = site.barrier.open * Math.PI / 2 * .95; }
+  site.flags.forEach((f, i) => { const p = f.geometry.attributes.position as THREE.BufferAttribute; for (let k = 0; k < p.count; k++) { const x = p.getX(k) + .75; p.setZ(k, Math.sin(x * 3 - game.t * 5 + i) * .08 * x); } p.needsUpdate = true; });
+  R3.render();
+  (window as any).FRAMES = ((window as any).FRAMES || 0) + 1;
+  if (!(window as any).NOLOOP) requestAnimationFrame(loop);
+}

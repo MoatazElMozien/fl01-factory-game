@@ -1,0 +1,32 @@
+﻿FL-01 Factory Game - third-party assets
+All assets below are CC0 (public domain).
+Poly Haven  https://polyhaven.com   (HDRIs, textures, models)
+ambientCG   https://ambientcg.com   (materials)
+Downloaded 2026-12-17 18:06:
+hdri/hausdorf_clear_sky
+hdri/autumn_field_puresky
+hdri/abandoned_workshop
+texture/concrete_floor_painted
+texture/concrete_floor_02
+texture/anti_slip_concrete
+texture/asphalt_02
+texture/concrete_pavers
+texture/corrugated_iron_02
+texture/factory_wall
+texture/painted_metal_shutter
+texture/metal_plate
+texture/blue_metal_plate
+model/Barrel_01
+model/Shelf_01
+model/Drill_01
+model/adjustable_wrench
+model/bench_vice_01
+model/SchoolChair_01
+ambientcg/Paper005
+ambientcg/Cardboard002
+ambientcg/Plastic013A
+ambientcg/Plastic010
+ambientcg/Planks040
+ambientcg/Metal027
+ambientcg/Metal029
+ambientcg/Grass005

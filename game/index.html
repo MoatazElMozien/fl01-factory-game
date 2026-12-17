@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>FL-01 Factory</title>
+<meta name="claude:search" content="FL-01 Factory, a 3D factory game built at true scale from a student team's Revit model of a flashlight plant. Walk the shop floor in first or third person or manage it from a top-down map like Factorio, watch a simulated shift run with real cycle times, and play factory jobs. Realistic-stylised look with real PBR materials and sky lighting.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Titillium+Web:wght@400;600;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./src/ui/style.css">
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="boot">
+  <div class="logo">FL-01<span>FACTORY</span></div>
+  <div class="tag">A flashlight plant you can walk, run and work in</div>
+  <div class="loadbar"><i id="loadfill"></i></div>
+  <div id="loadtxt">Starting…</div>
+</div>
+
+<div id="menu" class="hidden">
+  <div class="menu-left">
+    <div class="logo">FL-01<span>FACTORY</span></div>
+    <div class="tag">IME 411 Facilities Planning · E-JUST · built from the team's Revit model</div>
+    <nav id="mainnav">
+      <button data-act="shift" class="big">▶ Start a shift</button>
+      <button data-act="sandbox">Sandbox</button>
+      <button data-act="howto">How to play</button>
+      <button data-act="settings">Settings</button>
+      <button data-act="credits">Credits</button>
+    </nav>
+  </div>
+  <div class="menu-right" id="menupane"></div>
+</div>
+
+<div id="hud" class="hidden">
+  <div id="topbar" class="bar">
+    <div class="stat"><small>Shift</small><b id="hClock">07:00</b></div>
+    <div class="stat"><small>Good units</small><b id="hGood">0</b></div>
+    <div class="stat"><small>On plan</small><b id="hPlan">-</b></div>
+    <div class="stat"><small>Cart trips</small><b id="hTrips">0</b></div>
+    <div class="sep"></div>
+    <div class="seg" id="views"><button data-v="map" title="Map view (Tab)">Map</button><button data-v="third" title="Third person (Tab)">3rd</button><button data-v="first" title="First person (Tab)">1st</button></div>
+    <div class="seg" id="speeds"><button data-s="0" title="Pause">❚❚</button><button data-s="1">1×</button><button data-s="10">10×</button><button data-s="60">60×</button></div>
+    <div class="seg"><button id="altBtn" title="Show machine info icons (Alt)">Info</button><button id="menuBtn" title="Menu (Esc)">☰</button></div>
+  </div>
+  <div id="where" class="bar small"></div>
+  <div id="entity" class="panel hidden"></div>
+  <div id="job" class="panel hidden"></div>
+  <canvas id="mini"></canvas>
+  <div id="hint" class="bar small"></div>
+  <div id="toast"></div>
+  <div id="prompt" class="bar"></div>
+  <div id="icons"></div>
+  <div id="cross"></div>
+  <div id="touch"><div id="stick"><i></i></div><button id="tAct">E</button></div>
+</div>
+
+<div id="modal" class="hidden"><div class="panel" id="modalbox"></div></div>
+<script type="module" src="./src/main.ts"></script>
+</body>
+</html>
