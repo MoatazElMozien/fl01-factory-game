@@ -62,8 +62,8 @@ addEventListener('keydown', e => {
 
 function act() {
   if (st.step === 'pick') {
-    const q = queue(); if (!q.length) return st.ctx!.toast('No tested flashlight waiting yet');
-    st.unit = { v: q[0], t0: life.S.t }; st.step = 'box';
+    const q = queue(); if (q.length <= st.pending) return st.ctx!.toast('No tested flashlight waiting yet');
+    st.unit = { v: q[st.pending], t0: life.S.t }; st.step = 'box';
     st.unitMesh = flashlight(st.unit.v); st.unitMesh.position.copy(benchTop()).add(new THREE.Vector3(-.15, .02, 0)); st.ctx!.scene.add(st.unitMesh);
   } else if (st.step === 'insert') { st.step = 'label'; if (st.unitMesh) st.unitMesh.visible = false; }
   else if (st.step === 'seal' && st.sealNeeded) {
@@ -141,7 +141,7 @@ function render() {
   const steps: [Step, string][] = [['pick', 'Pick'], ['box', 'Box'], ['insert', 'Insert'], ['label', 'SKU label'], ['carton', 'Master carton']];
   const flow = steps.map(([k, t]) => `<span class="pstep ${st.step === k ? 'on' : ''}">${t}</span>`).join('<span class="arr">›</span>');
   let body = '', keys = '';
-  if (st.step === 'pick') { body = q.length ? `Next unit off the optical test: <b>${q.length} waiting</b>` : 'Waiting for the next tested flashlight…'; keys = `<button class="btn go" id="pAct">Pick up the next unit <kbd>Space</kbd></button>`; }
+  if (st.step === 'pick') { body = q.length > st.pending ? `Next unit off the optical test: <b>${q.length - st.pending} waiting</b>` : 'Waiting for the next tested flashlight…'; keys = `<button class="btn go" id="pAct">Pick up the next unit <kbd>Space</kbd></button>`; }
   else if (st.step === 'box') { body = `Unit: <b>FL-01 ${VN[u!.v]}</b> · ${LENS[u!.v]}. Which retail box?`; keys = opt(v => BOX[v]); }
   else if (st.step === 'insert') { body = `Fit the protective insert and seat the flashlight in the ${BOX[st.box!].toLowerCase()}.`; keys = `<button class="btn go" id="pAct">Fit insert and close <kbd>Space</kbd></button>`; }
   else if (st.step === 'label') { body = 'Print and apply the SKU label:'; keys = opt(v => `FL01-ASM-${v}`); }

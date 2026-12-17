@@ -123,7 +123,7 @@ export const cncJob: Job = {
       p.slot = SLOT_NOM + gauss() * .03; st.tray.push(p); st.inMill = null;
     }
     // insert change in progress (counted as planned downtime on the lathe)
-    if (st.changing > 0) { st.changing -= dt * life.speed; if (st.changing <= 0) { st.wear = 0; st.broken = false; st.alarm = ''; st.stats.inserts++; ctx.toast('New insert fitted, offsets reset', 'ok'); } }
+    if (st.changing > 0 && L.sv[0].down <= 0) { st.changing = 0; st.wear = 0; st.broken = false; st.alarm = ''; st.stats.inserts++; ctx.toast('New insert fitted, offsets reset', 'ok'); }
     // the bar-fed lathe keeps cycling in AUTO until something stops it
     if (st.auto && !L.sv[0].busy && !L.sv[0].done && L.sv[0].down <= 0 && st.changing <= 0) {
       if (st.bars <= 0) { st.auto = false; st.alarm = 'BAR FEED EMPTY'; st.stats.barOut++; cue('alarm'); ctx.toast('⚠ CN-1: bar feeder empty. Fetch bars from RS-1', 'bad', 5000); }
