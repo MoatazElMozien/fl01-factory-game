@@ -7,7 +7,7 @@ $listener = New-Object System.Net.HttpListener
 $listener.Prefixes.Add("http://localhost:$port/")
 $listener.Start()
 Write-Host "FL-01 Site Experience running at http://localhost:$port/  (close this window to stop)"
-Start-Process "http://localhost:$port/"
+Start-Process "http://localhost:$port/play/"
 while ($listener.IsListening) {
   $ctx = $listener.GetContext()
   $path = [Uri]::UnescapeDataString($ctx.Request.Url.AbsolutePath.TrimStart('/'))
