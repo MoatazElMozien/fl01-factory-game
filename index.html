@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>FL-01 Factory: Site Experience</title>
+<meta name="claude:search" content="A playable 3D site walkthrough of the FL-01 flashlight factory, built at true scale from a Revit model. Drive a car in from the public road through the main gate, park in the 60-degree lot, walk through security into the plant and watch workers and carts run a simulated shift. Low-poly, colourful style like a factory simulation game.">
+<style>
+:root{--ink:#0d1526;--panel:rgba(13,21,38,.82);--line:rgba(255,255,255,.12);--txt:#eef2fa;--mut:#9fb0cc;--acc:#ffb347;--blue:#6699ff;--ok:#4ade80;--bad:#ff5d73}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#9cc7ea;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--txt)}
+#c{position:fixed;inset:0;display:block;touch-action:none}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+#top{position:fixed;top:12px;left:12px;right:12px;display:flex;gap:10px;align-items:center;pointer-events:none;flex-wrap:wrap}
+#top>*{pointer-events:auto}
+#brand{padding:8px 14px;font-weight:700;letter-spacing:.02em}
+#brand small{display:block;font-weight:500;color:var(--mut);font-size:11px;letter-spacing:0}
+.seg{display:flex;padding:4px;gap:4px}
+.seg button{border:0;background:transparent;color:var(--txt);font:600 13px/1 inherit;padding:8px 12px;border-radius:8px;cursor:pointer;white-space:nowrap}
+.seg button:hover{background:rgba(255,255,255,.08)}
+.seg button.on{background:var(--blue);color:#fff}
+#stats{margin-left:auto;display:flex;gap:16px;padding:8px 14px;font-size:12px;color:var(--mut)}
+#stats b{display:block;color:var(--txt);font-size:16px;font-variant-numeric:tabular-nums}
+#hint{opacity:0;position:fixed;left:50%;bottom:22px;transform:translateX(-50%);padding:10px 16px;font-size:14px;text-align:center;max-width:92vw;transition:opacity .3s}
+#hint kbd{display:inline-block;background:rgba(255,255,255,.14);border:1px solid var(--line);border-radius:5px;padding:1px 6px;font:600 12px ui-monospace,monospace;margin:0 2px}
+#prompt{position:fixed;left:50%;bottom:112px;transform:translate(-50%,0);padding:10px 18px;font-size:15px;font-weight:600;display:none;cursor:pointer}
+#card{position:fixed;right:12px;bottom:12px;width:300px;padding:14px;display:none;font-size:13px}
+#card h3{margin:0 0 2px;font-size:15px}
+#card .code{color:var(--acc);font:700 12px ui-monospace,monospace}
+#card .row{display:flex;justify-content:space-between;border-top:1px solid var(--line);padding:6px 0;color:var(--mut)}
+#card .row b{color:var(--txt);font-weight:600}
+#speedo{position:fixed;right:12px;bottom:12px;padding:10px 16px;display:none;align-items:baseline;gap:6px}#speedo b{font-size:34px;font-variant-numeric:tabular-nums}#speedo small{color:var(--mut)}#speedo span{margin-left:10px;font:700 14px ui-monospace,monospace;color:var(--acc)}
+#mini{position:fixed;left:12px;bottom:12px;width:240px;height:150px;border-radius:12px;border:1px solid var(--line)}
+#toast{position:fixed;left:50%;top:84px;transform:translateX(-50%);padding:10px 18px;font-weight:600;opacity:0;transition:opacity .4s;pointer-events:none}
+#where{position:fixed;top:72px;left:12px;padding:8px 12px;font-size:13px;display:none}#where b{color:var(--acc)}
+#cross{position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px rgba(0,0,0,.35);display:none;pointer-events:none}
+#start{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(160deg,rgba(13,21,38,.72),rgba(13,21,38,.5));z-index:5}
+#start .box{max-width:560px;width:92vw;padding:26px}
+#start h1{margin:0 0 4px;font-size:26px}
+#start p{color:var(--mut);margin:0 0 18px;line-height:1.5}
+#start .opts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+#start button{border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--txt);border-radius:12px;padding:14px 10px;cursor:pointer;font:600 14px inherit;text-align:left}
+#start button span{display:block;font-size:22px;margin-bottom:6px}
+#start button small{display:block;color:var(--mut);font-weight:500;margin-top:4px;font-size:12px}
+#start button:hover{border-color:var(--blue);background:rgba(102,153,255,.15)}
+#start button:disabled{opacity:.4;cursor:wait}
+#load{margin-top:14px;font-size:12px;color:var(--mut)}
+#bar{height:4px;background:rgba(255,255,255,.1);border-radius:4px;margin-top:6px;overflow:hidden}
+#bar i{display:block;height:100%;width:0;background:var(--blue);transition:width .2s}
+#touch{display:none}
+.tbtn{position:fixed;width:64px;height:64px;border-radius:50%;background:rgba(13,21,38,.55);border:1px solid var(--line);color:#fff;font:700 13px inherit;display:flex;align-items:center;justify-content:center;user-select:none;-webkit-user-select:none;touch-action:none}
+#stick{position:fixed;left:24px;bottom:180px;width:120px;height:120px;border-radius:50%;background:rgba(13,21,38,.35);border:1px solid var(--line);touch-action:none}
+#stick i{position:absolute;left:40px;top:40px;width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.5)}
+@media (max-width:760px){#stats{display:none}#speedo{position:fixed;right:12px;bottom:12px;padding:10px 16px;display:none;align-items:baseline;gap:6px}#speedo b{font-size:34px;font-variant-numeric:tabular-nums}#speedo small{color:var(--mut)}#speedo span{margin-left:10px;font:700 14px ui-monospace,monospace;color:var(--acc)}
+#mini{width:160px;height:100px}#card{left:12px;right:12px;width:auto;bottom:120px}#start .opts{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="top">
+  <div id="brand" class="panel">FL-01 Flashlight Factory<small>Site experience · true scale from Revit</small></div>
+  <div class="seg panel" id="modes">
+    <button data-m="overview">🛰 Overview</button>
+    <button data-m="drive">🚗 Drive</button>
+    <button data-m="walk">🚶 Walk</button>
+  </div>
+  <div class="seg panel" id="speeds" title="Simulation speed">
+    <button data-s="1">1×</button><button data-s="10">10×</button><button data-s="60">60×</button>
+  </div>
+  <div class="seg panel"><button id="roofBtn">Roof</button></div>
+  <div id="stats" class="panel">
+    <div>Shift time<b id="sClock">07:00</b></div>
+    <div>Good units<b id="sGood">0</b></div>
+    <div>On plan<b id="sPlan">0%</b></div>
+    <div>Cart trips<b id="sTrips">0</b></div>
+  </div>
+</div>
+<canvas id="mini"></canvas>
+<div id="cross"></div>
+<div id="where" class="panel"></div>
+<div id="toast" class="panel"></div>
+<div id="prompt" class="panel"></div>
+<div id="card" class="panel"></div>
+<div id="speedo" class="panel"><b id="kmh">0</b><small>km/h</small><span id="gear">D</span></div>
+<div id="hint" class="panel"></div>
+<div id="touch">
+  <div id="stick"><i></i></div>
+  <div class="tbtn" id="tAct" style="right:24px;bottom:200px">E</div>
+  <div class="tbtn" id="tRun" style="right:100px;bottom:170px">RUN</div>
+</div>
+<div id="start">
+  <div class="box panel">
+    <h1>FL-01 Flashlight Factory</h1>
+    <p>The full plant at true scale, built from the team's Revit model (56 × 24 m, 1,344 m²). Drive in from the road, park, walk through security and watch the shift run with the project's own numbers.</p>
+    <div class="opts">
+      <button data-go="drive" disabled><span>🚗</span>Arrive by car<small>Start on the main road</small></button>
+      <button data-go="walk" disabled><span>🚶</span>Walk in<small>Start at the staff entrance</small></button>
+      <button data-go="overview" disabled><span>🛰</span>Overview<small>Orbit the whole site</small></button>
+    </div>
+    <div id="load">Loading the Revit model…<div id="bar"><i></i></div></div>
+  </div>
+</div>
+<script src="js/three.min.js"></script>
+<script src="js/meshopt_decoder.js"></script>
+<script src="js/GLTFLoader.js"></script>
+<script src="js/OrbitControls.js"></script>
+<script src="js/core.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

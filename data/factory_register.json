@@ -1,0 +1,2282 @@
+[
+ {
+  "code": "AD-1",
+  "name": "Internal administration desk",
+  "kind": "equipment",
+  "center": [
+   47.82,
+   -8.6,
+   0.37
+  ],
+  "size": [
+   1.4,
+   0.6,
+   0.74
+  ]
+ },
+ {
+  "code": "AD-C",
+  "name": "Internal administration chair",
+  "kind": "equipment",
+  "center": [
+   47.91,
+   -7.97,
+   0.45
+  ],
+  "size": [
+   0.42,
+   0.42,
+   0.9
+  ]
+ },
+ {
+  "code": "AD-S",
+  "name": "Secure filing",
+  "kind": "equipment",
+  "center": [
+   47.62,
+   -7.36,
+   0.5
+  ],
+  "size": [
+   1.0,
+   0.36,
+   1.0
+  ]
+ },
+ {
+  "code": "AS-1",
+  "name": "Shared final assembly and fixture bench",
+  "kind": "equipment",
+  "center": [
+   28.25,
+   -17.145,
+   0.45
+  ],
+  "size": [
+   2.1,
+   0.83,
+   0.9
+  ]
+ },
+ {
+  "code": "AS-I",
+  "name": "Variant kit ready rack",
+  "kind": "equipment",
+  "center": [
+   27.16,
+   -14.425,
+   0.635
+  ],
+  "size": [
+   1.22,
+   0.61,
+   1.27
+  ]
+ },
+ {
+  "code": "AS-J",
+  "name": "Snap-fit and orientation fixture",
+  "kind": "equipment",
+  "center": [
+   28.24,
+   -17.15,
+   1.01
+  ],
+  "size": [
+   0.46,
+   0.4,
+   0.22
+  ]
+ },
+ {
+  "code": "AS-O1",
+  "name": "Assembled units outgoing tote",
+  "kind": "equipment",
+  "center": [
+   30.71,
+   -17.2,
+   0.237
+  ],
+  "size": [
+   0.78,
+   0.6,
+   0.473
+  ]
+ },
+ {
+  "code": "BP-1",
+  "name": "Bought parts and packaging rack",
+  "kind": "equipment",
+  "center": [
+   1.55,
+   -14.5,
+   0.925
+  ],
+  "size": [
+   1.8,
+   0.76,
+   1.85
+  ]
+ },
+ {
+  "code": "BP-2",
+  "name": "Battery stock shelf",
+  "kind": "equipment",
+  "center": [
+   1.45,
+   -19.97,
+   0.8
+  ],
+  "size": [
+   1.7,
+   0.74,
+   1.6
+  ]
+ },
+ {
+  "code": "BP-3",
+  "name": "Incoming kit pick and issue",
+  "kind": "equipment",
+  "center": [
+   5.1,
+   -17.425,
+   0.45
+  ],
+  "size": [
+   1.6,
+   0.75,
+   0.9
+  ]
+ },
+ {
+  "code": "CN-1",
+  "name": "Haas ST-25 turning centre",
+  "kind": "equipment",
+  "center": [
+   18.235,
+   -2.394,
+   1.0
+  ],
+  "size": [
+   3.895,
+   2.48,
+   2.0
+  ]
+ },
+ {
+  "code": "CN-2",
+  "name": "Haas Mini Mill",
+  "kind": "equipment",
+  "center": [
+   18.091,
+   -6.713,
+   1.283
+  ],
+  "size": [
+   2.013,
+   2.075,
+   2.565
+  ]
+ },
+ {
+  "code": "CN-3",
+  "name": "Deburr and clean bench",
+  "kind": "equipment",
+  "center": [
+   22.745,
+   -5.72,
+   0.45
+  ],
+  "size": [
+   1.53,
+   0.7,
+   0.9
+  ]
+ },
+ {
+  "code": "CN-4",
+  "name": "Body check and output",
+  "kind": "equipment",
+  "center": [
+   21.74,
+   -8.05,
+   0.45
+  ],
+  "size": [
+   1.6,
+   0.66,
+   0.9
+  ]
+ },
+ {
+  "code": "CN-DETAIL Haas lathe and mill CAD",
+  "name": "CN-DETAIL Haas lathe and mill CAD",
+  "kind": "equipment",
+  "center": [
+   18.199,
+   -4.731,
+   1.126
+  ],
+  "size": [
+   3.999,
+   6.167,
+   2.251
+  ]
+ },
+ {
+  "code": "CN-S",
+  "name": "Chip container",
+  "kind": "equipment",
+  "center": [
+   23.29,
+   -7.98,
+   0.301
+  ],
+  "size": [
+   0.48,
+   0.54,
+   0.602
+  ]
+ },
+ {
+  "code": "DS-1",
+  "name": "Dispatch release and paperwork",
+  "kind": "equipment",
+  "center": [
+   51.84,
+   -14.56,
+   0.45
+  ],
+  "size": [
+   1.62,
+   0.72,
+   0.9
+  ]
+ },
+ {
+  "code": "DS-C",
+  "name": "Local dispatch cart",
+  "kind": "equipment",
+  "center": [
+   51.185,
+   -18.585,
+   0.45
+  ],
+  "size": [
+   1.13,
+   0.73,
+   0.9
+  ]
+ },
+ {
+  "code": "EL-1",
+  "name": "ESD soldering and fume hood",
+  "kind": "equipment",
+  "center": [
+   15.49,
+   -16.75,
+   0.45
+  ],
+  "size": [
+   1.82,
+   0.82,
+   0.9
+  ]
+ },
+ {
+  "code": "EL-2",
+  "name": "PCB electrical check and inspection",
+  "kind": "equipment",
+  "center": [
+   18.155,
+   -20.23,
+   0.45
+  ],
+  "size": [
+   1.79,
+   0.76,
+   0.9
+  ]
+ },
+ {
+  "code": "EL-F",
+  "name": "Hakko FA-430 fume extractor",
+  "kind": "equipment",
+  "center": [
+   16.145,
+   -16.632,
+   1.083
+  ],
+  "size": [
+   0.33,
+   0.343,
+   0.366
+  ]
+ },
+ {
+  "code": "EL-R",
+  "name": "PCB and ESD tote shelf",
+  "kind": "equipment",
+  "center": [
+   15.34,
+   -14.4,
+   0.75
+  ],
+  "size": [
+   1.28,
+   0.6,
+   1.5
+  ]
+ },
+ {
+  "code": "EL-S",
+  "name": "Hakko FX-971 controller",
+  "kind": "equipment",
+  "center": [
+   14.946,
+   -16.667,
+   0.963
+  ],
+  "size": [
+   0.093,
+   0.133,
+   0.126
+  ]
+ },
+ {
+  "code": "FA-1",
+  "name": "First-aid couch",
+  "kind": "equipment",
+  "center": [
+   55.55,
+   -1.63,
+   0.325
+  ],
+  "size": [
+   0.7,
+   1.9,
+   0.65
+  ]
+ },
+ {
+  "code": "FA-2",
+  "name": "First-aid kit",
+  "kind": "equipment",
+  "center": [
+   55.6,
+   -2.89,
+   1.38
+  ],
+  "size": [
+   0.52,
+   0.18,
+   0.36
+  ]
+ },
+ {
+  "code": "FA-C1",
+  "name": "First-aid chair",
+  "kind": "equipment",
+  "center": [
+   55.55,
+   -3.28,
+   0.45
+  ],
+  "size": [
+   0.44,
+   0.4,
+   0.9
+  ]
+ },
+ {
+  "code": "FA-C2",
+  "name": "First-aid chair",
+  "kind": "equipment",
+  "center": [
+   55.55,
+   -3.8,
+   0.45
+  ],
+  "size": [
+   0.44,
+   0.4,
+   0.9
+  ]
+ },
+ {
+  "code": "FG-1",
+  "name": "Trial finished-goods rack row",
+  "kind": "equipment",
+  "center": [
+   44.08,
+   -14.565,
+   1.025
+  ],
+  "size": [
+   2.64,
+   0.77,
+   2.05
+  ]
+ },
+ {
+  "code": "FG-2",
+  "name": "Trial finished-goods rack row",
+  "kind": "equipment",
+  "center": [
+   47.23,
+   -14.565,
+   1.025
+  ],
+  "size": [
+   2.64,
+   0.77,
+   2.05
+  ]
+ },
+ {
+  "code": "FG-3",
+  "name": "Trial finished-goods rack row",
+  "kind": "equipment",
+  "center": [
+   44.08,
+   -19.035,
+   1.025
+  ],
+  "size": [
+   2.64,
+   0.77,
+   2.05
+  ]
+ },
+ {
+  "code": "FG-4",
+  "name": "Trial finished-goods rack row",
+  "kind": "equipment",
+  "center": [
+   47.23,
+   -19.035,
+   1.025
+  ],
+  "size": [
+   2.64,
+   0.77,
+   2.05
+  ]
+ },
+ {
+  "code": "KT-1",
+  "name": "Variant kitting and staging bench",
+  "kind": "equipment",
+  "center": [
+   23.77,
+   -17.74,
+   0.45
+  ],
+  "size": [
+   1.98,
+   0.78,
+   0.9
+  ]
+ },
+ {
+  "code": "KT-C",
+  "name": "Kit trolley ready",
+  "kind": "equipment",
+  "center": [
+   24.535,
+   -20.78,
+   0.45
+  ],
+  "size": [
+   1.03,
+   0.7,
+   0.9
+  ]
+ },
+ {
+  "code": "KT-R",
+  "name": "Kitting supermarket rack",
+  "kind": "equipment",
+  "center": [
+   21.935,
+   -14.4,
+   0.86
+  ],
+  "size": [
+   2.55,
+   0.7,
+   1.72
+  ]
+ },
+ {
+  "code": "LK-1",
+  "name": "Four-compartment locker",
+  "kind": "equipment",
+  "center": [
+   47.55,
+   -5.425,
+   1.0
+  ],
+  "size": [
+   0.9,
+   0.45,
+   2.0
+  ]
+ },
+ {
+  "code": "LK-2",
+  "name": "Four-compartment locker",
+  "kind": "equipment",
+  "center": [
+   48.45,
+   -5.425,
+   1.0
+  ],
+  "size": [
+   0.9,
+   0.45,
+   2.0
+  ]
+ },
+ {
+  "code": "LK-3",
+  "name": "Four-compartment locker",
+  "kind": "equipment",
+  "center": [
+   49.35,
+   -5.425,
+   1.0
+  ],
+  "size": [
+   0.9,
+   0.45,
+   2.0
+  ]
+ },
+ {
+  "code": "LK-4",
+  "name": "Four-compartment locker",
+  "kind": "equipment",
+  "center": [
+   50.25,
+   -5.425,
+   1.0
+  ],
+  "size": [
+   0.9,
+   0.45,
+   2.0
+  ]
+ },
+ {
+  "code": "LK-B",
+  "name": "Changing bench",
+  "kind": "equipment",
+  "center": [
+   47.8,
+   -6.74,
+   0.225
+  ],
+  "size": [
+   1.2,
+   0.38,
+   0.45
+  ]
+ },
+ {
+  "code": "MO-1",
+  "name": "Shibaura EC50SXIII injection press",
+  "kind": "equipment",
+  "center": [
+   10.163,
+   -16.71,
+   0.8
+  ],
+  "size": [
+   3.826,
+   1.214,
+   1.6
+  ]
+ },
+ {
+  "code": "MO-2",
+  "name": "Trim and check molded parts",
+  "kind": "equipment",
+  "center": [
+   11.38,
+   -20.8,
+   0.45
+  ],
+  "size": [
+   1.84,
+   0.76,
+   0.9
+  ]
+ },
+ {
+  "code": "MO-3",
+  "name": "Three-mold staging rack",
+  "kind": "equipment",
+  "center": [
+   8.505,
+   -21.68,
+   0.65
+  ],
+  "size": [
+   1.63,
+   0.84,
+   1.3
+  ]
+ },
+ {
+  "code": "MO-B",
+  "name": "ABS resin staging pallet",
+  "kind": "equipment",
+  "center": [
+   8.145,
+   -14.11,
+   0.54
+  ],
+  "size": [
+   1.25,
+   0.98,
+   1.08
+  ]
+ },
+ {
+  "code": "MO-D",
+  "name": "Shini SHD-25-EB hopper dryer",
+  "kind": "equipment",
+  "center": [
+   9.642,
+   -16.602,
+   2.108
+  ],
+  "size": [
+   0.725,
+   0.405,
+   1.015
+  ]
+ },
+ {
+  "code": "MO-T",
+  "name": "Shini STM-607-W mold controller",
+  "kind": "equipment",
+  "center": [
+   12.89,
+   -16.71,
+   0.317
+  ],
+  "size": [
+   0.32,
+   0.74,
+   0.635
+  ]
+ },
+ {
+  "code": "MO-W",
+  "name": "Molded parts tote",
+  "kind": "equipment",
+  "center": [
+   13.105,
+   -20.805,
+   0.241
+  ],
+  "size": [
+   0.55,
+   0.47,
+   0.482
+  ]
+ },
+ {
+  "code": "PK-1",
+  "name": "Manual pack and label bench",
+  "kind": "equipment",
+  "center": [
+   38.37,
+   -17.075,
+   0.45
+  ],
+  "size": [
+   1.78,
+   0.79,
+   0.9
+  ]
+ },
+ {
+  "code": "PK-C",
+  "name": "Carton packout trolley",
+  "kind": "equipment",
+  "center": [
+   40.77,
+   -17.505,
+   0.435
+  ],
+  "size": [
+   1.12,
+   0.71,
+   0.87
+  ]
+ },
+ {
+  "code": "PK-M",
+  "name": "Shipping label station",
+  "kind": "equipment",
+  "center": [
+   38.905,
+   -17.04,
+   1.01
+  ],
+  "size": [
+   0.33,
+   0.32,
+   0.22
+  ]
+ },
+ {
+  "code": "PK-R",
+  "name": "Carton and packaging shelf",
+  "kind": "equipment",
+  "center": [
+   38.27,
+   -14.46,
+   0.76
+  ],
+  "size": [
+   1.5,
+   0.6,
+   1.52
+  ]
+ },
+ {
+  "code": "QA-1",
+  "name": "Electrical and functional check",
+  "kind": "equipment",
+  "center": [
+   33.27,
+   -17.085,
+   0.45
+  ],
+  "size": [
+   1.58,
+   0.75,
+   0.9
+  ]
+ },
+ {
+  "code": "QA-2",
+  "name": "Optical enclosure and sensor reserve",
+  "kind": "equipment",
+  "center": [
+   35.425,
+   -17.08,
+   0.66
+  ],
+  "size": [
+   1.45,
+   0.76,
+   1.32
+  ]
+ },
+ {
+  "code": "QA-R",
+  "name": "Hold bin",
+  "kind": "equipment",
+  "center": [
+   33.98,
+   -21.28,
+   0.237
+  ],
+  "size": [
+   0.72,
+   0.6,
+   0.473
+  ]
+ },
+ {
+  "code": "RC-1",
+  "name": "Incoming inspection - coating return",
+  "kind": "equipment",
+  "center": [
+   5.125,
+   -4.59,
+   0.45
+  ],
+  "size": [
+   1.65,
+   0.74,
+   0.9
+  ]
+ },
+ {
+  "code": "RC-R",
+  "name": "Premium return shelf",
+  "kind": "equipment",
+  "center": [
+   6.395,
+   -1.565,
+   0.75
+  ],
+  "size": [
+   1.55,
+   0.75,
+   1.5
+  ]
+ },
+ {
+  "code": "RC-T",
+  "name": "Incoming acceptance tote",
+  "kind": "equipment",
+  "center": [
+   6.675,
+   -4.55,
+   0.193
+  ],
+  "size": [
+   0.65,
+   0.5,
+   0.387
+  ]
+ },
+ {
+  "code": "RF-1",
+  "name": "Blank cutting and stock fixture",
+  "kind": "equipment",
+  "center": [
+   25.355,
+   -1.415,
+   0.45
+  ],
+  "size": [
+   1.65,
+   0.79,
+   0.9
+  ]
+ },
+ {
+  "code": "RF-2",
+  "name": "Hoston WLL-SRS350 spinner reserve",
+  "kind": "equipment",
+  "center": [
+   28.829,
+   -1.704,
+   0.844
+  ],
+  "size": [
+   2.637,
+   1.322,
+   1.687
+  ]
+ },
+ {
+  "code": "RF-3",
+  "name": "Trim and pierce fixture",
+  "kind": "equipment",
+  "center": [
+   28.315,
+   -4.48,
+   0.455
+  ],
+  "size": [
+   1.75,
+   0.72,
+   0.91
+  ]
+ },
+ {
+  "code": "RF-4",
+  "name": "Hooded polish bench",
+  "kind": "equipment",
+  "center": [
+   25.39,
+   -4.525,
+   0.71
+  ],
+  "size": [
+   1.62,
+   0.81,
+   1.42
+  ]
+ },
+ {
+  "code": "RF-5",
+  "name": "Optical profile and finish check",
+  "kind": "equipment",
+  "center": [
+   27.175,
+   -7.795,
+   0.45
+  ],
+  "size": [
+   1.63,
+   0.69,
+   0.9
+  ]
+ },
+ {
+  "code": "RF-P",
+  "name": "Creusen DPC 7150T polisher",
+  "kind": "equipment",
+  "center": [
+   25.04,
+   -4.365,
+   0.965
+  ],
+  "size": [
+   0.54,
+   0.17,
+   0.21
+  ]
+ },
+ {
+  "code": "RF-W",
+  "name": "Aluminium-dust wet extraction reserve",
+  "kind": "equipment",
+  "center": [
+   30.05,
+   -6.96,
+   1.125
+  ],
+  "size": [
+   1.14,
+   1.68,
+   2.25
+  ]
+ },
+ {
+  "code": "RS-1",
+  "name": "Aluminium bar rack",
+  "kind": "equipment",
+  "center": [
+   10.24,
+   -1.49,
+   0.875
+  ],
+  "size": [
+   3.0,
+   0.82,
+   1.75
+  ]
+ },
+ {
+  "code": "RS-2",
+  "name": "Aluminium and brass sheet rack",
+  "kind": "equipment",
+  "center": [
+   9.94,
+   -4.57,
+   0.81
+  ],
+  "size": [
+   2.4,
+   0.8,
+   1.62
+  ]
+ },
+ {
+  "code": "RS-3",
+  "name": "ABS resin lot reserve",
+  "kind": "equipment",
+  "center": [
+   13.445,
+   -1.68,
+   0.6
+  ],
+  "size": [
+   1.65,
+   1.1,
+   1.2
+  ]
+ },
+ {
+  "code": "SC-1",
+  "name": "Security desk",
+  "kind": "equipment",
+  "center": [
+   57.4,
+   -2.48,
+   0.37
+  ],
+  "size": [
+   1.4,
+   0.6,
+   0.74
+  ]
+ },
+ {
+  "code": "SC-C",
+  "name": "Security chair",
+  "kind": "equipment",
+  "center": [
+   57.39,
+   -1.89,
+   0.45
+  ],
+  "size": [
+   0.42,
+   0.42,
+   0.9
+  ]
+ },
+ {
+  "code": "SEC-K",
+  "name": "External security post",
+  "kind": "equipment",
+  "center": [
+   57.5,
+   -1.55,
+   1.335
+  ],
+  "size": [
+   2.4,
+   2.5,
+   2.67
+  ]
+ },
+ {
+  "code": "ST-1",
+  "name": "HARSLE J23-10T bare press",
+  "kind": "equipment",
+  "center": [
+   33.599,
+   -1.874,
+   0.75
+  ],
+  "size": [
+   0.553,
+   0.687,
+   1.5
+  ]
+ },
+ {
+  "code": "ST-2",
+  "name": "Contact check bench",
+  "kind": "equipment",
+  "center": [
+   34.32,
+   -5.78,
+   0.44
+  ],
+  "size": [
+   1.54,
+   0.72,
+   0.88
+  ]
+ },
+ {
+  "code": "ST-D",
+  "name": "Die trolley park",
+  "kind": "equipment",
+  "center": [
+   35.715,
+   -3.01,
+   0.435
+  ],
+  "size": [
+   1.03,
+   0.7,
+   0.87
+  ]
+ },
+ {
+  "code": "ST-R",
+  "name": "Brass scrap tote",
+  "kind": "equipment",
+  "center": [
+   36.15,
+   -7.405,
+   0.258
+  ],
+  "size": [
+   0.6,
+   0.57,
+   0.516
+  ]
+ },
+ {
+  "code": "ST-S",
+  "name": "Brass-strip staging rack",
+  "kind": "equipment",
+  "center": [
+   31.87,
+   -1.64,
+   0.675
+  ],
+  "size": [
+   0.82,
+   1.22,
+   1.35
+  ]
+ },
+ {
+  "code": "TL-1",
+  "name": "Tooling and service bench",
+  "kind": "equipment",
+  "center": [
+   43.51,
+   -1.815,
+   0.45
+  ],
+  "size": [
+   1.9,
+   0.75,
+   0.9
+  ]
+ },
+ {
+  "code": "TL-R",
+  "name": "Tool and die rack",
+  "kind": "equipment",
+  "center": [
+   45.935,
+   -1.505,
+   0.91
+  ],
+  "size": [
+   1.13,
+   0.69,
+   1.82
+  ]
+ },
+ {
+  "code": "UT-1",
+  "name": "Compressor and receiver reserve",
+  "kind": "equipment",
+  "center": [
+   40.76,
+   -1.205,
+   0.8
+  ],
+  "size": [
+   1.46,
+   0.87,
+   1.6
+  ]
+ },
+ {
+  "code": "UT-2",
+  "name": "Utilities panel reserve",
+  "kind": "equipment",
+  "center": [
+   40.75,
+   -4.61,
+   0.955
+  ],
+  "size": [
+   0.94,
+   0.38,
+   1.91
+  ]
+ },
+ {
+  "code": "WA-1",
+  "name": "Accessible WC fixture envelope",
+  "kind": "equipment",
+  "center": [
+   55.572,
+   -8.485,
+   0.225
+  ],
+  "size": [
+   0.657,
+   0.43,
+   0.45
+  ]
+ },
+ {
+  "code": "WA-2",
+  "name": "Accessible basin",
+  "kind": "equipment",
+  "center": [
+   55.625,
+   -6.885,
+   0.74
+  ],
+  "size": [
+   0.55,
+   0.47,
+   0.2
+  ]
+ },
+ {
+  "code": "WA-R",
+  "name": "Recessed potable water point",
+  "kind": "equipment",
+  "center": [
+   51.485,
+   -8.625,
+   0.525
+  ],
+  "size": [
+   0.57,
+   0.51,
+   1.05
+  ]
+ },
+ {
+  "code": "WB-1",
+  "name": "Standard WC fixture envelope",
+  "kind": "equipment",
+  "center": [
+   55.567,
+   -6.14,
+   0.235
+  ],
+  "size": [
+   0.666,
+   0.38,
+   0.47
+  ]
+ },
+ {
+  "code": "WB-2",
+  "name": "Standard basin",
+  "kind": "equipment",
+  "center": [
+   54.26,
+   -4.55,
+   0.745
+  ],
+  "size": [
+   0.46,
+   0.34,
+   0.23
+  ]
+ },
+ {
+  "code": "WF-1",
+  "name": "Shared meal main table",
+  "kind": "equipment",
+  "center": [
+   48.325,
+   -2.1,
+   0.38
+  ],
+  "size": [
+   0.75,
+   3.0,
+   0.76
+  ]
+ },
+ {
+  "code": "WF-2",
+  "name": "Accessible dining table",
+  "kind": "equipment",
+  "center": [
+   51.075,
+   -1.97,
+   0.38
+  ],
+  "size": [
+   0.7,
+   1.66,
+   0.76
+  ]
+ },
+ {
+  "code": "WF-B",
+  "name": "Three-place bench",
+  "kind": "equipment",
+  "center": [
+   51.608,
+   -1.97,
+   0.225
+  ],
+  "size": [
+   0.365,
+   1.66,
+   0.45
+  ]
+ },
+ {
+  "code": "WF-C11",
+  "name": "Dining chair",
+  "kind": "equipment",
+  "center": [
+   50.45,
+   -1.47,
+   0.435
+  ],
+  "size": [
+   0.4,
+   0.42,
+   0.87
+  ]
+ },
+ {
+  "code": "WF-C1L",
+  "name": "Dining chair",
+  "kind": "equipment",
+  "center": [
+   47.7,
+   -0.88,
+   0.435
+  ],
+  "size": [
+   0.4,
+   0.42,
+   0.87
+  ]
+ },
+ {
+  "code": "WF-C1R",
+  "name": "Dining chair",
+  "kind": "equipment",
+  "center": [
+   48.95,
+   -0.88,
+   0.435
+  ],
+  "size": [
+   0.4,
+   0.42,
+   0.87
+  ]
+ },
+ {
+  "code": "WF-C2L",
+  "name": "Dining chair",
+  "kind": "equipment",
+  "center": [
+   47.7,
+   -1.48,
+   0.435
+  ],
+  "size": [
+   0.4,
+   0.42,
+   0.87
+  ]
+ },
+ {
+  "code": "WF-C2R",
+  "name": "Dining chair",
+  "kind": "equipment",
+  "center": [
+   48.95,
+   -1.48,
+   0.435
+  ],
+  "size": [
+   0.4,
+   0.42,
+   0.87
+  ]
+ },
+ {
+  "code": "WF-C3L",
+  "name": "Dining chair",
+  "kind": "equipment",
+  "center": [
+   47.7,
+   -2.08,
+   0.435
+  ],
+  "size": [
+   0.4,
+   0.42,
+   0.87
+  ]
+ },
+ {
+  "code": "WF-C3R",
+  "name": "Dining chair",
+  "kind": "equipment",
+  "center": [
+   48.95,
+   -2.08,
+   0.435
+  ],
+  "size": [
+   0.4,
+   0.42,
+   0.87
+  ]
+ },
+ {
+  "code": "WF-C4L",
+  "name": "Dining chair",
+  "kind": "equipment",
+  "center": [
+   47.7,
+   -2.68,
+   0.435
+  ],
+  "size": [
+   0.4,
+   0.42,
+   0.87
+  ]
+ },
+ {
+  "code": "WF-C4R",
+  "name": "Dining chair",
+  "kind": "equipment",
+  "center": [
+   48.95,
+   -2.68,
+   0.435
+  ],
+  "size": [
+   0.4,
+   0.42,
+   0.87
+  ]
+ },
+ {
+  "code": "WF-C5L",
+  "name": "Dining chair",
+  "kind": "equipment",
+  "center": [
+   47.7,
+   -3.28,
+   0.435
+  ],
+  "size": [
+   0.4,
+   0.42,
+   0.87
+  ]
+ },
+ {
+  "code": "WF-C5R",
+  "name": "Dining chair",
+  "kind": "equipment",
+  "center": [
+   48.95,
+   -3.28,
+   0.435
+  ],
+  "size": [
+   0.4,
+   0.42,
+   0.87
+  ]
+ },
+ {
+  "code": "WF-P",
+  "name": "Pantry and sink section",
+  "kind": "equipment",
+  "center": [
+   48.44,
+   -4.8,
+   0.45
+  ],
+  "size": [
+   2.4,
+   0.6,
+   0.9
+  ]
+ },
+ {
+  "code": "WS-1",
+  "name": "CNC chips container space",
+  "kind": "equipment",
+  "center": [
+   37.605,
+   -1.56,
+   0.327
+  ],
+  "size": [
+   0.65,
+   0.68,
+   0.654
+  ]
+ },
+ {
+  "code": "WS-2",
+  "name": "ABS scrap container space",
+  "kind": "equipment",
+  "center": [
+   37.605,
+   -2.79,
+   0.327
+  ],
+  "size": [
+   0.65,
+   0.68,
+   0.654
+  ]
+ },
+ {
+  "code": "WS-3",
+  "name": "Reflector process waste container space",
+  "kind": "equipment",
+  "center": [
+   37.605,
+   -4.02,
+   0.327
+  ],
+  "size": [
+   0.65,
+   0.68,
+   0.654
+  ]
+ },
+ {
+  "code": "WS-4",
+  "name": "Brass scrap container space",
+  "kind": "equipment",
+  "center": [
+   37.605,
+   -5.25,
+   0.327
+  ],
+  "size": [
+   0.65,
+   0.68,
+   0.654
+  ]
+ },
+ {
+  "code": "WS-5",
+  "name": "Packing waste container space",
+  "kind": "equipment",
+  "center": [
+   37.605,
+   -6.48,
+   0.327
+  ],
+  "size": [
+   0.65,
+   0.68,
+   0.654
+  ]
+ },
+ {
+  "code": "FL-01 trial gable roof envelope",
+  "name": "FL-01 trial gable roof envelope",
+  "kind": "roof",
+  "center": [
+   28.0,
+   -12.0,
+   6.51
+  ],
+  "size": [
+   56.0,
+   24.0,
+   1.38
+  ]
+ },
+ {
+  "code": "FP401-PAD",
+  "name": "Site surface study",
+  "kind": "site",
+  "center": [
+   68.698,
+   15.874,
+   -0.043
+  ],
+  "size": [
+   17.396,
+   15.748,
+   0.085
+  ]
+ },
+ {
+  "code": "FP401-PAD",
+  "name": "Site surface study",
+  "kind": "site",
+  "center": [
+   56.85,
+   4.25,
+   -0.043
+  ],
+  "size": [
+   4.9,
+   5.5,
+   0.085
+  ]
+ },
+ {
+  "code": "FP401-PAD",
+  "name": "Site surface study",
+  "kind": "site",
+  "center": [
+   57.5,
+   -1.55,
+   -0.043
+  ],
+  "size": [
+   2.4,
+   2.5,
+   0.085
+  ]
+ },
+ {
+  "code": "Floor FL-01 envelope slab",
+  "name": "200 mm trial",
+  "kind": "slab",
+  "center": [
+   28.0,
+   -12.0,
+   -0.1
+  ],
+  "size": [
+   56.0,
+   24.0,
+   0.2
+  ]
+ },
+ {
+  "code": "Basic Wall FL-01 exterior envelope",
+  "name": "200 mm trial",
+  "kind": "wall",
+  "center": [
+   28.0,
+   -0.1,
+   3.0
+  ],
+  "size": [
+   56.0,
+   0.2,
+   6.0
+  ]
+ },
+ {
+  "code": "Basic Wall FL-01 exterior envelope",
+  "name": "200 mm trial",
+  "kind": "wall",
+  "center": [
+   28.0,
+   -23.9,
+   3.0
+  ],
+  "size": [
+   56.0,
+   0.2,
+   6.0
+  ]
+ },
+ {
+  "code": "Basic Wall FL-01 exterior envelope",
+  "name": "200 mm trial",
+  "kind": "wall",
+  "center": [
+   0.1,
+   -12.0,
+   3.0
+  ],
+  "size": [
+   0.2,
+   23.6,
+   6.0
+  ]
+ },
+ {
+  "code": "Basic Wall FL-01 exterior envelope",
+  "name": "200 mm trial",
+  "kind": "wall",
+  "center": [
+   55.9,
+   -12.0,
+   3.0
+  ],
+  "size": [
+   0.2,
+   23.6,
+   6.0
+  ]
+ },
+ {
+  "code": "Basic Wall FL-01 staff partition",
+  "name": "100 mm trial",
+  "kind": "wall",
+  "center": [
+   47.05,
+   -4.6,
+   1.5
+  ],
+  "size": [
+   0.1,
+   8.8,
+   3.0
+  ]
+ },
+ {
+  "code": "Basic Wall FL-01 staff partition",
+  "name": "100 mm trial",
+  "kind": "wall",
+  "center": [
+   51.45,
+   -8.95,
+   1.5
+  ],
+  "size": [
+   8.7,
+   0.1,
+   3.0
+  ]
+ },
+ {
+  "code": "Basic Wall FL-01 staff partition",
+  "name": "100 mm trial",
+  "kind": "wall",
+  "center": [
+   51.85,
+   -4.55,
+   1.5
+  ],
+  "size": [
+   0.1,
+   8.7,
+   3.0
+  ]
+ },
+ {
+  "code": "Basic Wall FL-01 staff partition",
+  "name": "100 mm trial",
+  "kind": "wall",
+  "center": [
+   53.5,
+   -4.55,
+   1.5
+  ],
+  "size": [
+   0.1,
+   8.7,
+   3.0
+  ]
+ },
+ {
+  "code": "Basic Wall FL-01 staff partition",
+  "name": "100 mm trial",
+  "kind": "wall",
+  "center": [
+   49.45,
+   -5.15,
+   1.5
+  ],
+  "size": [
+   4.7,
+   0.1,
+   3.0
+  ]
+ },
+ {
+  "code": "Basic Wall FL-01 staff partition",
+  "name": "100 mm trial",
+  "kind": "wall",
+  "center": [
+   49.45,
+   -7.05,
+   1.5
+  ],
+  "size": [
+   4.7,
+   0.1,
+   3.0
+  ]
+ },
+ {
+  "code": "Basic Wall FL-01 staff partition",
+  "name": "100 mm trial",
+  "kind": "wall",
+  "center": [
+   54.675,
+   -4.15,
+   1.5
+  ],
+  "size": [
+   2.25,
+   0.1,
+   3.0
+  ]
+ },
+ {
+  "code": "Basic Wall FL-01 staff partition",
+  "name": "100 mm trial",
+  "kind": "wall",
+  "center": [
+   54.675,
+   -6.5,
+   1.5
+  ],
+  "size": [
+   2.25,
+   0.1,
+   3.0
+  ]
+ },
+ {
+  "code": "Basic Wall FL-01 staff partition",
+  "name": "100 mm trial",
+  "kind": "wall",
+  "center": [
+   37.05,
+   -4.6,
+   1.5
+  ],
+  "size": [
+   0.1,
+   8.8,
+   3.0
+  ]
+ },
+ {
+  "code": "Basic Wall FL-01 staff partition",
+  "name": "100 mm trial",
+  "kind": "wall",
+  "center": [
+   39.45,
+   -4.6,
+   1.5
+  ],
+  "size": [
+   0.1,
+   8.8,
+   3.0
+  ]
+ },
+ {
+  "code": "Basic Wall FL-01 staff partition",
+  "name": "100 mm trial",
+  "kind": "wall",
+  "center": [
+   38.25,
+   -8.95,
+   1.5
+  ],
+  "size": [
+   2.3,
+   0.1,
+   3.0
+  ]
+ },
+ {
+  "code": "Basic Wall FL-01 staff partition",
+  "name": "100 mm trial",
+  "kind": "wall",
+  "center": [
+   42.0,
+   -4.55,
+   1.5
+  ],
+  "size": [
+   0.1,
+   8.7,
+   3.0
+  ]
+ },
+ {
+  "code": "Basic Wall FL-01 staff partition",
+  "name": "100 mm trial",
+  "kind": "wall",
+  "center": [
+   43.25,
+   -8.95,
+   1.5
+  ],
+  "size": [
+   7.5,
+   0.1,
+   3.0
+  ]
+ },
+ {
+  "code": "AS-O",
+  "name": "Assembly operator access",
+  "kind": "zone",
+  "center": [
+   28.255,
+   -18.18,
+   0.011
+  ],
+  "size": [
+   2.07,
+   1.18,
+   0.006
+  ]
+ },
+ {
+  "code": "BP-OP",
+  "name": "Permanent pick position",
+  "kind": "zone",
+  "center": [
+   5.1,
+   -18.39,
+   0.011
+  ],
+  "size": [
+   1.58,
+   1.1,
+   0.006
+  ]
+ },
+ {
+  "code": "BP-STG",
+  "name": "Issue - replenishment staging",
+  "kind": "zone",
+  "center": [
+   4.935,
+   -14.81,
+   0.011
+  ],
+  "size": [
+   2.17,
+   1.54,
+   0.006
+  ]
+ },
+ {
+  "code": "CN-M",
+  "name": "Manual-charge tote landing",
+  "kind": "zone",
+  "center": [
+   21.265,
+   -3.465,
+   0.011
+  ],
+  "size": [
+   1.13,
+   0.93,
+   0.006
+  ]
+ },
+ {
+  "code": "CN-MA",
+  "name": "Mini Mill 0.915 m access",
+  "kind": "zone",
+  "center": [
+   18.059,
+   -6.708,
+   0.011
+  ],
+  "size": [
+   3.949,
+   4.045,
+   0.006
+  ]
+ },
+ {
+  "code": "CN-OP",
+  "name": "Lathe operator",
+  "kind": "zone",
+  "center": [
+   18.205,
+   -4.11,
+   0.011
+  ],
+  "size": [
+   3.85,
+   0.84,
+   0.006
+  ]
+ },
+ {
+  "code": "DS-S",
+  "name": "Outbound load staging",
+  "kind": "zone",
+  "center": [
+   52.21,
+   -21.56,
+   0.011
+  ],
+  "size": [
+   3.32,
+   2.5,
+   0.006
+  ]
+ },
+ {
+  "code": "EL-O",
+  "name": "Solder bench approach",
+  "kind": "zone",
+  "center": [
+   15.5,
+   -17.705,
+   0.011
+  ],
+  "size": [
+   1.7,
+   1.05,
+   0.006
+  ]
+ },
+ {
+  "code": "FG-P",
+  "name": "Longitudinal pick access",
+  "kind": "zone",
+  "center": [
+   45.84,
+   -16.875,
+   0.011
+  ],
+  "size": [
+   6.5,
+   2.39,
+   0.006
+  ]
+ },
+ {
+  "code": "FG-S",
+  "name": "Release staging",
+  "kind": "zone",
+  "center": [
+   46.7,
+   -22.115,
+   0.011
+  ],
+  "size": [
+   3.4,
+   1.55,
+   0.006
+  ]
+ },
+ {
+  "code": "KT-O",
+  "name": "Pick and replenish access",
+  "kind": "zone",
+  "center": [
+   22.775,
+   -15.865,
+   0.011
+  ],
+  "size": [
+   3.55,
+   1.19,
+   0.006
+  ]
+ },
+ {
+  "code": "MO-MC",
+  "name": "Protected mold-change reserve",
+  "kind": "zone",
+  "center": [
+   10.4,
+   -18.44,
+   0.011
+  ],
+  "size": [
+   4.56,
+   2.08,
+   0.006
+  ]
+ },
+ {
+  "code": "MO-S",
+  "name": "Press side service",
+  "kind": "zone",
+  "center": [
+   10.28,
+   -15.405,
+   0.011
+  ],
+  "size": [
+   4.24,
+   1.13,
+   0.006
+  ]
+ },
+ {
+  "code": "PK-O",
+  "name": "Packing operator access",
+  "kind": "zone",
+  "center": [
+   38.365,
+   -18.07,
+   0.011
+  ],
+  "size": [
+   1.73,
+   1.14,
+   0.006
+  ]
+ },
+ {
+  "code": "QA-H",
+  "name": "Reject and re-test hold",
+  "kind": "zone",
+  "center": [
+   34.495,
+   -21.325,
+   0.011
+  ],
+  "size": [
+   2.09,
+   1.03,
+   0.006
+  ]
+ },
+ {
+  "code": "QA-O",
+  "name": "Common operator access",
+  "kind": "zone",
+  "center": [
+   34.32,
+   -18.045,
+   0.011
+  ],
+  "size": [
+   3.64,
+   1.11,
+   0.006
+  ]
+ },
+ {
+  "code": "RC-OP",
+  "name": "Operator",
+  "kind": "zone",
+  "center": [
+   5.1,
+   -5.47,
+   0.011
+  ],
+  "size": [
+   1.58,
+   1.0,
+   0.006
+  ]
+ },
+ {
+  "code": "RC-Q",
+  "name": "Quarantine - coating return",
+  "kind": "zone",
+  "center": [
+   6.39,
+   -2.045,
+   0.011
+  ],
+  "size": [
+   1.92,
+   2.05,
+   0.006
+  ]
+ },
+ {
+  "code": "RC-STG",
+  "name": "Inbound staging",
+  "kind": "zone",
+  "center": [
+   2.05,
+   -7.52,
+   0.011
+  ],
+  "size": [
+   2.8,
+   1.8,
+   0.006
+  ]
+ },
+ {
+  "code": "RF-H",
+  "name": "Polish hood service access",
+  "kind": "zone",
+  "center": [
+   25.4,
+   -5.5,
+   0.011
+  ],
+  "size": [
+   1.66,
+   1.04,
+   0.006
+  ]
+ },
+ {
+  "code": "RF-S",
+  "name": "Spinner operating and service reserve",
+  "kind": "zone",
+  "center": [
+   28.82,
+   -3.1,
+   0.011
+  ],
+  "size": [
+   3.36,
+   1.34,
+   0.006
+  ]
+ },
+ {
+  "code": "RS-PK",
+  "name": "Stock pick access",
+  "kind": "zone",
+  "center": [
+   11.145,
+   -5.925,
+   0.011
+  ],
+  "size": [
+   5.25,
+   1.35,
+   0.006
+  ]
+ },
+ {
+  "code": "RS-STG",
+  "name": "Cell replenishment staging",
+  "kind": "zone",
+  "center": [
+   13.25,
+   -7.74,
+   0.011
+  ],
+  "size": [
+   2.4,
+   1.28,
+   0.006
+  ]
+ },
+ {
+  "code": "ST-G",
+  "name": "Guarding and die change reserve",
+  "kind": "zone",
+  "center": [
+   33.615,
+   -2.27,
+   0.011
+  ],
+  "size": [
+   2.21,
+   2.82,
+   0.006
+  ]
+ },
+ {
+  "code": "TL-S",
+  "name": "Die transfer reserve",
+  "kind": "zone",
+  "center": [
+   44.54,
+   -6.145,
+   0.011
+  ],
+  "size": [
+   2.9,
+   1.97,
+   0.006
+  ]
+ },
+ {
+  "code": "UT-S",
+  "name": "Utilities maintenance access",
+  "kind": "zone",
+  "center": [
+   40.73,
+   -5.81,
+   0.011
+  ],
+  "size": [
+   1.9,
+   1.34,
+   0.006
+  ]
+ },
+ {
+  "code": "WS-A",
+  "name": "Keep cart lane clear",
+  "kind": "zone",
+  "center": [
+   38.62,
+   -4.41,
+   0.011
+  ],
+  "size": [
+   1.16,
+   7.18,
+   0.006
+  ]
+ }
+]
