@@ -3,6 +3,8 @@ import * as THREE from 'three';
 import { loadGLB, pbr, solid, boxUV } from '../engine/assets';
 import { R, DEPT, PREFIX_DEPT, BLOCK, wallMeshes } from './layout';
 import { textTex } from './site';
+import { buildEquipment } from './equipment';
+import { STATIONS, STAFF } from '../game/life';
 
 export interface Equip { o: THREE.Mesh; code: string; name: string; dept: string | null; bb: THREE.Box3; kind: string }
 export const factory = {
@@ -13,7 +15,7 @@ export const factory = {
 
 // machine paint schemes (illustrative; close to each maker's usual colours)
 const MACHINE_PAINT: [RegExp, number][] = [
-  [/Haas/, 0xe9ecef], [/Shibaura/, 0xdfe3e6], [/HARSLE/, 0x2f5fa8], [/Hoston/, 0x1f6aa5], [/Creusen/, 0x3f8f5a],
+  [/Haas/, 0xcfd4d9], [/Shibaura/, 0xc8cdd2], [/HARSLE/, 0x2f5fa8], [/Hoston/, 0x1f6aa5], [/Creusen/, 0x3f8f5a],
   [/Shini/, 0x2d6db5], [/Hakko FA|fume/i, 0x3b4048], [/Hakko FX/, 0x2f343b], [/Compressor/, 0x2f6fb0]
 ];
 function kindOf(name: string): string {
@@ -35,9 +37,8 @@ export async function buildFactory(scene: THREE.Scene) {
   const meshes: THREE.Mesh[] = []; root.traverse(o => { if ((o as THREE.Mesh).isMesh) meshes.push(o as THREE.Mesh); });
 
   // materials (texture scale in metres per repeat)
-  const floor = pbr('floor_stores', 3, { color: 0xeeeeee, normal: .45 });
+  const floor = pbr('floor_stores', 3, { color: 0xaab0b5, normal: .5, rough: .7 });
   const wallX = pbr('corrugated', 2.4, { color: 0xffffff, normal: .8, metal: .45, rough: .9 });
-  const wallI = solid(0xf3f1ec, .85);
   const roof = pbr('corrugated', 2.2, { color: 0x9fb4cf, side: THREE.DoubleSide, env: .8, metal: .6 });
   const steel = pbr('paint_metal', 1.2, { color: 0x9aa3ad, paint: true, metal: .5, rough: .8 });
   const rackBlue = pbr('paint_metal', 1.5, { color: 0x2b5fb5, paint: true, metal: .25, rough: .9 });
@@ -49,16 +50,43 @@ export async function buildFactory(scene: THREE.Scene) {
   const locker = pbr('paint_metal2', 1, { color: 0x8fa9c6, paint: true, metal: .25, rough: .9 });
   const reserve = new THREE.MeshStandardMaterial({ color: 0x8fb6ff, transparent: true, opacity: .14, depthWrite: false, roughness: .2 });
 
+  // Walls are split by height with world-space clipping planes, so one Revit wall mesh reads as
+  // concrete block below, a steel flashing band, profiled cladding above and a high window strip
+  // (exterior), or a painted block dado with plaster above (interior).
+  const floorY = Math.max(0, ...meshes.filter(m => /^Floor/.test((m.userData.name || m.name || '').trim())).map(m => new THREE.Box3().setFromObject(m).max.y));
+  const band = (mat: THREE.Material, lo: number, hi: number) => {
+    const m = mat.clone(); m.clippingPlanes = [new THREE.Plane(new THREE.Vector3(0, 1, 0), -(floorY + lo)), new THREE.Plane(new THREE.Vector3(0, -1, 0), floorY + hi)]; return m;
+  };
+  const blockX = pbr('block', 1.6, { color: 0xd8d4cc, normal: 1.1, metal: 0 });
+  const blockI = pbr('block', 1.6, { color: 0xffffff, normal: .6, metal: 0, env: 1.3 });
+  const clad = pbr('corrugated', 2.4, { color: 0xcfd6dd, normal: .9, metal: .5, rough: .85 });
+  const flashing = solid(0x5d646c, .45, .6);
+  const glass = new THREE.MeshStandardMaterial({ color: 0x9fb8cc, roughness: .06, metalness: .85, envMapIntensity: 1.4 });
+  const mullion = solid(0x3b4148, .5, .5);
+  const plaster = solid(0xf5f3ee, .9);
+  const skirting = solid(0x6b7178, .6, .2);
+  const WALL_TOP = 30;
+  const dressWall = (o: THREE.Mesh, ext: boolean) => {
+    const layers: [THREE.Material, number, number][] = ext
+      ? [[blockX, -1, 1.8], [flashing, 1.8, 1.92], [clad, 1.92, 4.7], [mullion, 4.7, 4.78], [glass, 4.78, 5.55], [mullion, 5.55, 5.63], [clad, 5.63, WALL_TOP]]
+      : [[skirting, -1, .12], [blockI, .12, 1.25], [flashing, 1.25, 1.29], [plaster, 1.29, WALL_TOP]];
+    o.material = band(layers[0][0], layers[0][1], layers[0][2]);
+    for (const [mat, lo, hi] of layers.slice(1)) {
+      const c = new THREE.Mesh(o.geometry, band(mat, lo, hi)); c.position.copy(o.position); c.quaternion.copy(o.quaternion); c.scale.copy(o.scale);
+      c.castShadow = true; c.receiveShadow = true; o.parent!.add(c);
+    }
+  };
+
   for (const o of meshes) {
     const n = (o.userData.name || o.name || '').trim();
     const bb = new THREE.Box3().setFromObject(o), h = bb.max.y - bb.min.y;
     const code = n.split(' - ')[0].trim(), name = n.split(' - ').slice(1).join(' - ').trim();
     o.castShadow = true; o.receiveShadow = true;
     if (/roof/i.test(n)) { boxUV(o); o.material = roof; o.castShadow = false; factory.roof.push(o); continue; }
-    if (/Wall/.test(n)) { boxUV(o); o.material = /exterior/.test(n) ? wallX : wallI; wallMeshes.push(o); continue; }
+    if (/Wall/.test(n)) { boxUV(o); wallMeshes.push(o); dressWall(o, /exterior/.test(n)); continue; }
     if (/^Floor/.test(n)) { boxUV(o); o.material = floor; o.castShadow = false; continue; }
     if (/PAD/.test(n)) { o.visible = false; continue; }
-    if (/^CN-DETAIL/.test(n)) { o.material = solid(0xc9d0d8, .35, .75); continue; }
+    if (/^CN-DETAIL/.test(n)) { o.visible = false; continue; }
     const dept = code === 'SEC-K' ? null : PREFIX_DEPT[code.slice(0, 2)] ?? null;
     if (h < .06) { // floor zone from Revit: access / staging areas, shown in map view
       o.material = new THREE.MeshBasicMaterial({ color: dept ? DEPT[dept][1] : 0x8fb6ff, transparent: true, opacity: .28, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
@@ -85,6 +113,8 @@ export async function buildFactory(scene: THREE.Scene) {
     if (h > .25 && kind !== 'reserve') factory.eqBoxes.push({ x0: bb.min.x - .05, x1: bb.max.x + .05, z0: bb.min.z - .05, z1: bb.max.z + .05, e });
   }
   scene.add(root); factory.root = root;
+  const spots = [...STATIONS.map(st => ({ eq: st.eq as string, p: R(st.at[0], st.at[1]) })), ...STAFF.map(([x, y, eq]) => ({ eq, p: R(x, y) }))].map(o => ({ eq: o.eq, x: o.p.x, z: o.p.z }));
+  scene.add(buildEquipment(factory.equipment, floorY, spots));
   floorArt(); lights();
   scene.add(factory.zones, factory.floorArt, factory.lights);
   return factory;

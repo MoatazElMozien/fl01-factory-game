@@ -95,13 +95,13 @@ export function updatePlayer(dt: number, camera: THREE.PerspectiveCamera) {
   player.moving = mv.lengthSq() > .01;
   if (player.moving) {
     mv.normalize();
-    tryMove(mv.x * (run ? 4.5 : 1.7) * dt, mv.z * (run ? 4.5 : 1.7) * dt);
+    tryMove(mv.x * (run ? 3.2 : 1.7) * dt, mv.z * (run ? 3.2 : 1.7) * dt);
     if (player.view === 'map') { const target = Math.atan2(mv.x, mv.z); let d = target - p.root.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); p.root.rotation.y += d * Math.min(1, dt * 12); }
   }
   if (player.view !== 'map') p.root.rotation.y = player.yaw;
   else player.yaw = p.root.rotation.y;
   p.root.position.copy(player.pos);
-  p.set(player.moving ? (run ? 'run' : 'walk') : 'idle'); p.update(dt);
+  p.moveSpeed = run ? 3.2 : 1.7; p.set(player.moving ? (run ? 'run' : 'walk') : 'idle'); p.update(dt);
   p.root.visible = player.view !== 'first';
   const r = fromThree(player.pos); player.inside = !!deptAt(r.x, r.y);
   // cameras

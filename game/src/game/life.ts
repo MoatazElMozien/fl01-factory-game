@@ -17,11 +17,16 @@ export const STATIONS = [
   { m: 's2', eq: 'AS-1', at: [28.25, -18.05] }, { m: 's3', eq: 'AS-1', at: [28.95, -18.0] },
   { m: 'test', eq: 'QA-1', at: [33.3, -18.0] }, { m: 'pack', eq: 'PK-1', at: [38.4, -18.0] }
 ] as const;
-const STAFF: [number, number, string, string | null, 'work' | 'sit'][] = [
-  [5.1, -5.4, 'RC-1', '01', 'work'], [11.1, -5.7, 'RS-2', '02', 'work'], [22.8, -16.4, 'KT-R', '09', 'work'],
-  [45.8, -16.9, 'FG-1', '13', 'work'], [51.8, -15.3, 'DS-1', '14', 'work'], [43.5, -2.5, 'TL-1', '16', 'work'],
-  [57.4, -1.85, 'SC-1', null, 'sit'], [47.9, -8.0, 'AD-1', '19', 'sit'], [5.1, -18.3, 'BP-3', '03', 'work']
+export const STAFF: [number, number, string, string | null, string][] = [
+  [5.1, -5.4, 'RC-1', '01', 'pickup'], [11.1, -5.7, 'RS-2', '02', 'pickup'], [22.8, -16.4, 'KT-R', '09', 'pickup'],
+  [45.8, -16.9, 'FG-1', '13', 'pickup'], [51.8, -15.3, 'DS-1', '14', 'point'], [43.5, -2.5, 'TL-1', '16', 'bench'],
+  [57.4, -1.85, 'SC-1', null, 'idle'], [47.9, -8.0, 'AD-1', '19', 'tablet'], [5.1, -18.3, 'BP-3', '03', 'kneel']
 ];
+/** the Mixamo motion each station's operator plays while the machine is running */
+export const WORK_CLIP: Record<string, string> = {
+  lathe: 'button', mill: 'button', press: 'button', cpress: 'lever', spin: 'fax', polish: 'bench',
+  pcb: 'bench', s1: 'bench', s2: 'bench', s3: 'bench', test: 'tablet', pack: 'pickup'
+};
 export const BEACON = { busy: 0x3ddc84, idle: 0xffb020, down: 0xff3355 } as const;
 export const STATE_TXT = { busy: 'Working', idle: 'Waiting for material', down: 'Breakdown, being repaired' } as const;
 
@@ -48,7 +53,7 @@ export function opState(m: any): 'busy' | 'idle' | 'down' { const s = m.sv[0]; r
 export function buildLife(scene: THREE.Scene) {
   life.scene = scene;
   for (const st of STATIONS) {
-    const dept = factory.equipment[st.eq].dept!, w = new Person(DEPT[dept][1]);
+    const dept = factory.equipment[st.eq].dept!, w = new Person(DEPT[dept][1]); w.workClip = WORK_CLIP[st.m];
     w.root.position.copy(R(st.at[0], st.at[1])); w.root.rotation.y = facing(w.root.position, st.eq); scene.add(w.root);
     life.ops.push({ m: st.m, eq: st.eq, w });
   }
@@ -63,10 +68,9 @@ export function buildLife(scene: THREE.Scene) {
     life.beacons[code] = { lamp, mat, state: 'busy', snd };
   }
   for (const [x, y, eq, dept, kind] of STAFF) {
-    const w = new Person(dept ? DEPT[dept][1] : 0x1d2129, dept ? 0xffcc33 : null, { hiVis: !!dept });
+    const w = new Person(dept ? DEPT[dept][1] : 0x1d2129, dept ? 0xffb300 : null);
     w.root.position.copy(R(x, y)); w.root.rotation.y = facing(w.root.position, eq);
-    if (kind === 'sit') w.root.position.y = -.1;
-    w.set(kind === 'sit' ? 'sit' : 'work'); scene.add(w.root); life.staff.push(w);
+    w.workClip = kind; w.set(kind === 'idle' ? 'idle' : 'work'); scene.add(w.root); life.staff.push(w);
   }
   const sup = new Person(0xffffff, 0xffffff); scene.add(sup.root);
   life.sup = { w: sup, x: 4, dir: 1, pause: 0 };
@@ -105,7 +109,7 @@ export function lifeStep(dt: number) {
   const byEq: Record<string, string> = {};
   for (const op of life.ops) {
     const m = S.machine(op.m), st = opState(m);
-    op.w.set(st === 'busy' ? 'work' : st === 'down' ? 'wave' : 'idle'); op.w.speed = st === 'busy' ? anim : 1; op.w.update(dt);
+    op.w.set(st === 'busy' ? 'work' : st === 'down' ? 'wave' : 'idle'); op.w.update(dt);
     const prev = byEq[op.eq]; byEq[op.eq] = prev === 'down' || st === 'down' ? 'down' : prev === 'busy' || st === 'busy' ? 'busy' : 'idle';
   }
   for (const [code, st] of Object.entries(byEq)) {
@@ -117,7 +121,7 @@ export function lifeStep(dt: number) {
   for (const w of life.staff) w.update(dt);
   const sp = life.sup!;
   if (sp.pause > 0) { sp.pause -= dt; sp.w.set('idle'); }
-  else { sp.x += sp.dir * 1.2 * dt; sp.w.set('walk'); if (sp.x > 52 || sp.x < 3) { sp.dir *= -1; sp.pause = 4; } if (rnd() < dt * .06) sp.pause = 3; }
+  else { sp.x += sp.dir * 1.2 * dt; sp.w.moveSpeed = 1.2; sp.w.set('walk'); if (sp.x > 52 || sp.x < 3) { sp.dir *= -1; sp.pause = 4; } if (rnd() < dt * .06) sp.pause = 3; }
   sp.w.root.position.copy(R(sp.x, -10.9)); sp.w.root.rotation.y = sp.dir > 0 ? Math.PI / 2 : -Math.PI / 2; sp.w.update(dt);
   for (const e of S.events.splice(0)) {
     if (e.type === 'trip') spawnCart(e.from, e.to, e.g);
@@ -131,6 +135,6 @@ export function lifeStep(dt: number) {
     if (life.playerPos && life.playerPos.distanceTo(ahead) < 1.2) { c.p.set('idle'); c.p.update(dt); continue; } // give way to the player
     const step = 1.1 * anim * dt;
     if (L <= step) { c.g.position.copy(tgt); c.i++; } else { c.g.position.addScaledVector(d.normalize(), step); c.g.rotation.y = Math.atan2(d.x, d.z); }
-    c.p.set('push'); c.p.speed = anim * .8; c.p.update(dt);
+    c.p.moveSpeed = 1.1 * anim; c.p.set('push'); c.p.update(dt);
   }
 }

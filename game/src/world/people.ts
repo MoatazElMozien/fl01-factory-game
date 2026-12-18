@@ -1,77 +1,147 @@
-// Skinned, animated workers (rigged humanoid with idle / walk / run clips).
-// A "working" pose is layered on top of idle by driving the arm bones after the mixer runs.
+// Skinned, animated people: six Mixamo characters sharing one set of Mixamo motion clips.
+// Every clip was exported from the same rig (Remy), so bone rotations transfer directly; the Hips
+// translation track is rescaled per character so shorter or taller people keep their feet on the floor.
 import * as THREE from 'three';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { loadGLB, solid } from '../engine/assets';
 
-let base: { scene: THREE.Object3D; clips: THREE.AnimationClip[] } | null = null;
-export async function loadPeople() {
-  const g = await loadGLB('worker', 973980, 'Workers');
-  base = { scene: g.scene, clips: g.animations };
+const CHARS: [string, number, 'm' | 'f'][] = [
+  ['remy', 680000, 'm'], ['josh', 734264, 'm'], ['brian', 489544, 'm'], ['leonard', 729972, 'm'], ['megan', 809652, 'f'], ['kate', 757668, 'f']
+];
+const ANIMS: [string, number][] = [
+  ['walk', 28024], ['fwalk', 24256], ['push', 46200], ['button', 39452], ['fax', 112780], ['bench', 128768], ['tablet', 123724], ['pickup', 77768],
+  ['boxidle', 54492], ['carry', 33844], ['point', 34996], ['lever', 50808], ['kneel', 50492]
+];
+/** clips that move the body across the floor: their horizontal root motion is removed (the game moves the person) */
+const LOCOMOTION = new Set(['walk', 'fwalk', 'push', 'carry']);
+/** forward speed (m/s) each locomotion clip was authored at, so playback can be matched to real movement */
+export const CLIP_SPEED: Record<string, number> = { walk: 1.35, fwalk: 1.25, push: .9, carry: 1.2 };
+
+interface CharDef { scene: THREE.Object3D; idle: THREE.AnimationClip; sex: 'm' | 'f'; clips: Record<string, THREE.AnimationClip>; scale: number }
+const chars: Record<string, CharDef> = {};
+const HIPS = 'mixamorigHips';
+
+function hipsRest(scene: THREE.Object3D) {
+  let y = 0; scene.traverse(o => { if (o.name === HIPS) y = o.position.y; }); return y;
 }
-export type PState = 'idle' | 'walk' | 'run' | 'work' | 'sit' | 'wave' | 'push';
+/** copy a clip, scaling the Hips translation to the target body and pinning locomotion in place */
+function retarget(clip: THREE.AnimationClip, name: string, ratio: number, inPlace: boolean) {
+  const c = clip.clone(); c.name = name;
+  for (const t of c.tracks) {
+    if (t.name !== `${HIPS}.position`) continue;
+    const v = t.values, x0 = v[0], z0 = v[2];
+    for (let i = 0; i < v.length; i += 3) {
+      v[i] = inPlace ? x0 * ratio : v[i] * ratio; v[i + 1] *= ratio; v[i + 2] = inPlace ? z0 * ratio : v[i + 2] * ratio;
+    }
+  }
+  return c;
+}
+
+export async function loadPeople() {
+  const [charG, animG] = await Promise.all([
+    Promise.all(CHARS.map(([n, s]) => loadGLB(`person_${n}`, s, 'Workers'))),
+    Promise.all(ANIMS.map(([n, s]) => loadGLB(`anim_${n}`, s, 'Worker animations')))
+  ]);
+  const srcRest = hipsRest(animG[0].scene); // the rig every motion was exported from
+  CHARS.forEach(([n, , sex], i) => {
+    // some Mixamo rigs are numbered (mixamorig9:Hips): unify names so every clip binds to every body
+    charG[i].scene.traverse(o => { o.name = o.name.replace(/^mixamorig\d+/, 'mixamorig'); });
+    const g = charG[i], rest = hipsRest(g.scene), ratio = rest / srcRest;
+    // Mixamo exports mix units and proportions, so size every body from its head bone in the bind
+    // pose: head joint at 1.62 m for men and 1.52 m for women (about 1.78 m / 1.67 m tall).
+    g.scene.updateMatrixWorld(true);
+    let headY = 0; g.scene.traverse(o => { if (o.name === 'mixamorigHead') headY = o.getWorldPosition(new THREE.Vector3()).y; });
+    const scale = headY > 0 ? (sex === 'f' ? 1.52 : 1.62) / headY : 1;
+    const clips: Record<string, THREE.AnimationClip> = {};
+    ANIMS.forEach(([an], k) => { clips[an] = retarget(animG[k].animations[0], an, ratio, LOCOMOTION.has(an)); });
+    const idle = g.animations[0].clone(); idle.name = 'idle';
+    for (const t of idle.tracks) t.name = t.name.replace(/^mixamorig\d+/, 'mixamorig');
+    chars[n] = { scene: g.scene, idle, sex, clips, scale };
+  });
+}
+
+export type PState = 'idle' | 'walk' | 'run' | 'work' | 'sit' | 'wave' | 'push' | 'carry' | 'boxidle';
+let nextChar = 0;
+
 export class Person {
   root = new THREE.Group(); mixer: THREE.AnimationMixer; actions: Record<string, THREE.AnimationAction> = {};
   state: PState = 'idle'; t = Math.random() * 10; speed = 1;
+  /** clip played in the 'work' state, picked per station (button, fax, bench, tablet, lever, pickup, kneel ...) */
+  workClip = 'bench';
+  /** real ground speed while moving, so the stride matches the movement (no foot sliding) */
+  moveSpeed = 1.2;
   bones: Record<string, THREE.Bone> = {};
-  constructor(shirt: number, hat: number | null = 0xffcc33, opts: { hiVis?: boolean; pants?: number } = {}) {
-    const m = SkeletonUtils.clone(base!.scene) as THREE.Object3D;
+  char: string;
+  constructor(band: number, hat: number | null = 0xffb300, opts: { char?: string } = {}) {
+    const names = Object.keys(chars);
+    this.char = opts.char ?? names[nextChar++ % names.length];
+    const def = chars[this.char];
+    const m = SkeletonUtils.clone(def.scene) as THREE.Object3D;
+    m.scale.setScalar(def.scale);
     m.traverse(o => {
       const mesh = o as THREE.SkinnedMesh;
       if (mesh.isMesh) {
         mesh.castShadow = true; mesh.receiveShadow = true; mesh.frustumCulled = false;
-        const name = (mesh.material as THREE.Material).name || '';
-        mesh.material = /Joints/i.test(name) ? solid(opts.pants ?? 0x2b313b, .6, .1) : solid(shirt, .55, .05);
+        const mat = mesh.material as THREE.MeshStandardMaterial;
+        if (mat && 'envMapIntensity' in mat) { mat.envMapIntensity = .7; mat.metalness = Math.min(mat.metalness, .1); }
       }
       if ((o as THREE.Bone).isBone) this.bones[o.name.replace('mixamorig', '').replace(':', '')] = o as THREE.Bone;
     });
     this.root.add(m);
-    // hard hat on the head bone (bone space is in centimetre-ish units of the rig, so scale it up)
     const head = this.bones['Head'];
-    if (head && hat !== null) {
-      const helmet = new THREE.Group();
-      const dome = new THREE.Mesh(new THREE.SphereGeometry(11, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), solid(hat, .35, 0));
-      const brim = new THREE.Mesh(new THREE.CylinderGeometry(12.5, 12.5, 1.2, 18), solid(hat, .35, 0));
-      dome.position.y = 12; brim.position.set(0, 12, 2.5); brim.scale.set(1, 1, 1.15);
-      helmet.add(dome, brim); helmet.traverse(o => (o as THREE.Mesh).isMesh && ((o as THREE.Mesh).castShadow = true));
-      head.add(helmet);
-    }
+    if (head && hat !== null) head.add(hardHat(hat, band, head));
     this.mixer = new THREE.AnimationMixer(m);
-    for (const c of base!.clips) this.actions[c.name] = this.mixer.clipAction(c);
+    this.actions.idle = this.mixer.clipAction(def.idle);
+    for (const [k, c] of Object.entries(def.clips)) this.actions[k] = this.mixer.clipAction(c);
+    if (def.sex === 'f') this.actions.walk = this.actions.fwalk;
+    this.mixer.update(this.t); // desync idles between people
     this.play('idle', 0);
   }
-  private cur?: THREE.AnimationAction;
-  play(name: string, fade = .25) {
-    const a = this.actions[name] || this.actions['idle']; if (!a || a === this.cur) return;
+  private cur?: THREE.AnimationAction; private curName = '';
+  play(name: string, fade = .3) {
+    const a = this.actions[name] || this.actions.idle; if (!a || a === this.cur) return;
     a.reset().setEffectiveWeight(1).fadeIn(fade).play();
     if (this.cur) this.cur.fadeOut(fade);
-    this.cur = a;
+    this.cur = a; this.curName = name;
+  }
+  clipFor(state: PState) {
+    switch (state) {
+      case 'walk': case 'run': return 'walk';
+      case 'push': return 'push';
+      case 'carry': return 'carry';
+      case 'boxidle': return 'boxidle';
+      case 'work': return this.workClip;
+      case 'wave': return 'point';
+      case 'sit': return 'tablet';
+      default: return 'idle';
+    }
   }
   set(state: PState) {
-    if (state === this.state) return; this.state = state;
-    this.play(state === 'walk' || state === 'push' ? 'walk' : state === 'run' ? 'run' : 'idle');
+    if (state === this.state && this.curName === this.clipFor(state)) return;
+    this.state = state; this.play(this.clipFor(state));
   }
   update(dt: number) {
     this.t += dt;
+    const base = CLIP_SPEED[this.curName === 'fwalk' ? 'fwalk' : this.curName];
+    if (this.cur) this.cur.timeScale = base ? Math.min(2.2, Math.max(.4, this.moveSpeed / base)) : 1;
     this.mixer.update(dt * this.speed);
-    const b = this.bones;
-    // procedural layers on top of the clip
-    if (this.state === 'work') {
-      const s = Math.sin(this.t * 3.2), c = Math.cos(this.t * 2.6);
-      rot(b['RightArm'], .2, 0, 1.05 + s * .08); rot(b['RightForeArm'], 0, 0, .9 + c * .25);
-      rot(b['LeftArm'], .2, 0, -1.05 - c * .08); rot(b['LeftForeArm'], 0, 0, -.9 - s * .25);
-      rot(b['Spine1'], .18, 0, 0); rot(b['Head'], .25 + s * .05, s * .1, 0);
-    } else if (this.state === 'push') {
-      rot(b['RightArm'], -.1, 0, 1.15); rot(b['RightForeArm'], 0, 0, .35);
-      rot(b['LeftArm'], -.1, 0, -1.15); rot(b['LeftForeArm'], 0, 0, -.35); rot(b['Spine1'], .2, 0, 0);
-    } else if (this.state === 'wave') {
-      rot(b['RightArm'], 0, 0, -.2 + Math.sin(this.t * 6) * .15); rot(b['RightForeArm'], 0, 0, 1.6);
-    } else if (this.state === 'sit') {
-      rot(b['LeftUpLeg'], -1.5, 0, 0); rot(b['RightUpLeg'], -1.5, 0, 0); rot(b['LeftLeg'], 1.5, 0, 0); rot(b['RightLeg'], 1.5, 0, 0);
-      rot(b['RightArm'], .4, 0, 1.15); rot(b['LeftArm'], .4, 0, -1.15); rot(b['RightForeArm'], 0, 0, .6); rot(b['LeftForeArm'], 0, 0, -.6);
-    }
   }
 }
-// add a local rotation on top of the animated pose
-const e = new THREE.Euler(), q = new THREE.Quaternion();
-function rot(bone: THREE.Bone | undefined, x: number, y: number, z: number) { if (!bone) return; e.set(x, y, z); q.setFromEuler(e); bone.quaternion.multiply(q); }
+
+/** A safety hard hat (dome, ridge, short all-round lip and a front peak), sized in metres and
+ *  parented to the head bone, whose space may be scaled. */
+function hardHat(color: number, band: number, head: THREE.Bone) {
+  head.updateWorldMatrix(true, false);
+  const ws = head.getWorldScale(new THREE.Vector3()).x || 1;
+  const g = new THREE.Group(), shell = solid(color, .3, 0, { envMapIntensity: 1.1 });
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(.112, 24, 14, 0, Math.PI * 2, 0, Math.PI / 2), shell);
+  dome.scale.set(1, 1.05, 1.18);
+  const lip = new THREE.Mesh(new THREE.CylinderGeometry(.118, .121, .014, 28), shell); lip.scale.set(1, 1, 1.2);
+  const peak = new THREE.Mesh(new THREE.CylinderGeometry(.09, .09, .01, 20, 1, false, -Math.PI * .42, Math.PI * .84), shell);
+  peak.scale.set(1.25, 1, 1); peak.position.set(0, -.004, .1); peak.rotation.x = .12;
+  const badge = new THREE.Mesh(new THREE.CircleGeometry(.022, 16), solid(band, .5, 0)); badge.position.set(0, .055, .128); badge.rotation.x = -.45;
+  g.add(dome, lip, peak, badge);
+  g.traverse(o => { if ((o as THREE.Mesh).isMesh) (o as THREE.Mesh).castShadow = true; });
+  g.position.set(0, .158 / ws, .012 / ws); g.scale.setScalar(1 / ws); g.rotation.x = -.08;
+  return g;
+}

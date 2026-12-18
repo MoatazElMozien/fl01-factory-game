@@ -21,6 +21,20 @@ const { scene, camera } = R3;
 setAniso(R3.renderer.capabilities.getMaxAnisotropy());
 const SUN_DIR = R(-40, 50, 70).normalize();
 // sun path over the shift (Alexandria, mid-December): low in the south-east at 07:00, highest near 12:00
+// Indoors the sky stops lighting everything evenly: the roof shades the sun, the sky fill drops and the
+// LED panel field (one soft, near-vertical light) takes over, so machines get contact
+// shadows and the hall has contrast instead of a flat, washed-out look.
+const hemi = new THREE.HemisphereLight(0xe4eefa, 0x6b665e, 0.55);
+const ceil = new THREE.DirectionalLight(0xf3f6ff, 0);
+let inMix = 0;
+function interiorLight(inside: boolean, dt: number) {
+  inMix += ((inside ? 1 : 0) - inMix) * Math.min(1, dt * 3);
+  scene.environmentIntensity = .85 - .45 * inMix;
+  hemi.intensity = .55 - .3 * inMix;
+  ceil.intensity = 3.0 * inMix; ceil.visible = inMix > .01;
+  R3.sun.intensity = 2.6 - 2.3 * inMix;
+  for (const r of factory.roof) r.castShadow = inMix > .5;
+}
 function sunAt(simT: number) {
   const hour = 7 + simT / 3600, a = (hour - 12) / 6 * Math.PI / 2;         // -ve morning, +ve afternoon
   const elev = Math.max(.18, Math.cos(a) * .62), az = a * .9;              // radians
@@ -45,7 +59,8 @@ async function boot() {
   bg.mapping = THREE.EquirectangularReflectionMapping; bg.colorSpace = THREE.SRGBColorSpace;
   scene.background = bg; scene.backgroundIntensity = 1; scene.backgroundRotation.y = 1.1; scene.environmentRotation.y = 1.1;
   scene.fog = new THREE.Fog(0xc9dcea, 220, 700);
-  scene.add(new THREE.HemisphereLight(0xe4eefa, 0x6b665e, 0.55));   // soft fill so shaded sides and the interior are not murky
+  scene.add(hemi);
+  ceil.position.copy(R(30, -11, 0)).add(new THREE.Vector3(.9, 6.2, .6)); ceil.target.position.copy(R(30, -11, 0)); scene.add(ceil, ceil.target);
   scene.add(buildSite()); buildCars(scene);
   await buildFactory(scene);
   buildLife(scene); newShift({ seed: 11 }); buildFlows(scene);
@@ -53,7 +68,7 @@ async function boot() {
   setRoofVisible(true);
   $('boot').classList.add('hidden'); showMenu();
   requestAnimationFrame(loop);
-  (window as any).GAME = { game, life, player, factory, R3, setView, startSandbox, startShift, keys, tour };
+  (window as any).GAME = { lights: { ceil, hemi }, R, game, life, player, factory, R3, setView, startSandbox, startShift, keys, tour };
 }
 boot().catch(e => { $('loadtxt').textContent = 'Could not start: ' + e.message; console.error(e); (window as any).BOOTERR = String(e); });
 
@@ -213,10 +228,12 @@ function nearestAhead(): Equip | null {
   return best;
 }
 // highlight on hover/select
-const hiMat = new Map<THREE.Mesh, THREE.Material>();
+// the visible equipment is merged geometry, so hover shows the Revit footprint box as a glowing overlay
+const hiMat = new Map<THREE.Mesh, [THREE.Material, boolean]>();
+const hiOverlay = new THREE.MeshBasicMaterial({ color: 0x4da3ff, transparent: true, opacity: .16, depthWrite: false });
 function highlight(e: Equip | null) {
-  for (const [m, mat] of hiMat) if (!e || m !== e.o) { m.material = mat; hiMat.delete(m); }
-  if (e && !hiMat.has(e.o)) { hiMat.set(e.o, e.o.material as THREE.Material); const c = (e.o.material as THREE.MeshStandardMaterial).clone(); c.emissive = new THREE.Color(0x2a4a7a); c.emissiveIntensity = .9; e.o.material = c; }
+  for (const [m, [mat, vis]] of hiMat) if (!e || m !== e.o) { m.material = mat; m.visible = vis; hiMat.delete(m); }
+  if (e && !hiMat.has(e.o)) { hiMat.set(e.o, [e.o.material as THREE.Material, e.o.visible]); e.o.material = hiOverlay; e.o.visible = true; }
 }
 function simMachineFor(code: string) { const st = STATIONS.filter(s => s.eq === code); return st.length ? st.map(s => life.S.machine(s.m)) : []; }
 const BUF_NAME: Record<string, string> = { b1: 'turned bodies', body: 'finished bodies', b2: 'spun reflectors', refl: 'reflectors', cont: 'contacts', pcba: 'PCBAs', kit: 'kits', q12: 'S1→S2', q23: 'S2→S3', q3t: 'to test', qtp: 'to packing', fg: 'packed' };
@@ -357,6 +374,7 @@ function loop() {
     if (game.arriving && !car.driving && player.inside) { game.arriving = false; life.paused = life.speed === 0; toast(`Clocked in at 07:00${game.job ? ' as ' + game.job.title : ''}. Go to your station.`, 'ok', 4500); }
     setRoofVisible(player.view !== 'map' && player.inside && !car.driving);
     if (!car.driving) game.job?.update?.(dt); ambience(player.inside, dt);
+    interiorLight(player.inside && player.view !== 'map' && !car.driving, dt);
     const focus = player.view === 'map' ? player.pos : player.pos;
     const e = car.driving ? null : player.view === 'map' ? (game.hover || game.selected) : nearestAhead();
     highlight(e); entityPanel(e);
