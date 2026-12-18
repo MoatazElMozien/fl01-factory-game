@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Renderer, Quality } from './engine/render';
 import { loadHDR, onProgress, setAniso } from './engine/assets';
+import { initBoot, bootProgress, bootReady, bootError } from './ui/boot';
 import { buildSite, site } from './world/site';
 import { buildFactory, factory, setRoofVisible, Equip } from './world/factory';
 import { loadPeople } from './world/people';
@@ -46,11 +47,10 @@ function sunAt(simT: number) {
 }
 
 // ---------------------------------------------------------------- boot
-onProgress((d, t, label) => {
-  ($('loadfill') as HTMLElement).style.width = (t ? Math.min(100, 100 * d / t) : 0) + '%';
-  $('loadtxt').textContent = `${label} · ${(d / 1048576).toFixed(1)} / ${(t / 1048576).toFixed(1)} MB`;
-});
+initBoot();
+onProgress((d, t, label) => bootProgress(t ? 85 * d / t : 0, label === 'Revit model' ? 'Loading the Revit model' : 'Loading ' + label.toLowerCase(), t > 1e5 ? `${(d / 1048576).toFixed(1)} / ${(t / 1048576).toFixed(1)} MB` : ''));
 const game = { mode: 'menu' as 'menu' | 'sandbox' | 'shift' | 'tour', job: null as Job | null, alt: false, selected: null as Equip | null, hover: null as Equip | null, t: 0, arriving: false, byCar: false };
+const tick = () => new Promise(r => setTimeout(r, 30));  // let the loading screen paint between heavy build steps
 
 async function boot() {
   // sky: HDR for lighting + reflections, JPG for what you see
@@ -63,16 +63,25 @@ async function boot() {
   scene.fog = new THREE.Fog(0xc9dcea, 220, 700);
   scene.add(hemi);
   ceil.position.copy(R(30, -11, 0)).add(new THREE.Vector3(.9, 6.2, .6)); ceil.target.position.copy(R(30, -11, 0)); scene.add(ceil, ceil.target);
+  bootProgress(30, 'Laying out the site'); await tick();
   scene.add(buildSite()); await loadVehicles(); buildCars(scene); buildTrucks(scene);
   await buildFactory(scene);
+  bootProgress(88, 'Placing the equipment'); await tick();
   buildLife(scene); life.camera = camera; newShift({ seed: 11 }); buildFlows(scene);
+  bootProgress(94, 'Clocking in the workers'); await tick();
   initPlayer(scene); bindLook(canvas);
   setRoofVisible(true);
-  $('boot').classList.add('hidden'); showMenu();
+  showMenu(); $('menu').classList.add('hidden');
   requestAnimationFrame(loop);
+  // warm-up: compile shaders behind the loading screen so the first frame of the menu doesn't hitch
+  bootProgress(97, 'Warming up the renderer'); await tick();
+  try { R3.renderer.compile(scene, camera); } catch { /* optional */ }
   (window as any).GAME = { erp, openERP, trucks, car, lights: { ceil, hemi }, R, game, life, player, factory, R3, setView, startSandbox, startShift, keys, tour };
+  await bootReady();
+  initAudio(camera);
+  $('menu').classList.remove('hidden');
 }
-boot().catch(e => { $('loadtxt').textContent = 'Could not start: ' + e.message; console.error(e); (window as any).BOOTERR = String(e); });
+boot().catch(e => { bootError(e.message); console.error(e); (window as any).BOOTERR = String(e); });
 
 // ---------------------------------------------------------------- menu
 const panes: Record<string, () => string> = {

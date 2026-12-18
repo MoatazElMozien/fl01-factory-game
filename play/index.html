@@ -7,31 +7,49 @@
 <meta name="claude:search" content="FL-01 Factory, a 3D factory game built at true scale from a student team's Revit model of a flashlight plant. Walk the shop floor in first or third person or manage it from a top-down map like Factorio, watch a simulated shift run with real cycle times, and play factory jobs. Realistic-stylised look with real PBR materials and sky lighting.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Titillium+Web:wght@400;600;700;900&display=swap" rel="stylesheet">
-  <script type="module" crossorigin src="./assets/index-DCfHGcTR.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-BuPdrkPX.css">
+  <script type="module" crossorigin src="./assets/index-ZIm5nzMF.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-BcJRTZ_5.css">
 </head>
 <body>
 <canvas id="c"></canvas>
 
 <div id="boot">
-  <div class="logo">FL-01<span>FACTORY</span></div>
-  <div class="tag">A flashlight plant you can walk, run and work in</div>
-  <div class="loadbar"><i id="loadfill"></i></div>
-  <div id="loadtxt">Starting…</div>
+  <div class="bp-grid"></div><div class="bp-beam"></div>
+  <div class="bp-top"><span class="chip-k">IME 411</span> Facilities Planning &amp; Materials Handling · E-JUST</div>
+  <div class="bp-main">
+    <div class="logo">FL-01<span>FACTORY</span></div>
+    <div class="tag">A flashlight plant you can walk, run and work in</div>
+    <div id="bpplan" class="bp-plan"></div>
+    <div class="bp-load">
+      <div class="bp-row"><b id="loadtxt">Starting…</b><span id="loaddet"></span><i id="loadpct">0%</i></div>
+      <div class="loadbar"><i id="loadfill"></i></div>
+      <button id="enterBtn" class="enter">Enter the plant <span>▶</span></button>
+      <div class="enter-hint">click or press any key</div>
+    </div>
+    <div id="tip" class="tip"><small id="tiph"></small><p id="tipb"></p><button id="tipnext" title="Next tip">›</button></div>
+  </div>
+  <div class="bp-foot">Mazen Mohamed · Eyad Mohamed · Doha Tamer · Lara Farahat · Moataz</div>
 </div>
 
 <div id="menu" class="hidden">
   <div class="menu-left">
+    <div class="m-kicker"><span class="chip-k">v1</span> IME 411 · E-JUST · built from the team's Revit model</div>
     <div class="logo">FL-01<span>FACTORY</span></div>
-    <div class="tag">IME 411 Facilities Planning · E-JUST · built from the team's Revit model</div>
+    <div class="kpis">
+      <div><b>138</b><small>units / shift</small></div>
+      <div><b>182.6<em>s</em></b><small>takt time</small></div>
+      <div><b>18</b><small>departments</small></div>
+      <div><b>3</b><small>variants</small></div>
+    </div>
     <nav id="mainnav">
-      <button data-act="shift" class="big">▶ Start a shift</button>
-      <button data-act="sandbox">Sandbox</button>
-      <button data-act="tour">Guided tour</button>
-      <button data-act="howto">How to play</button>
-      <button data-act="settings">Settings</button>
-      <button data-act="credits">Credits</button>
+      <button data-act="shift" class="big"><i>▶</i><span>Start a shift<small>Pick a job and clock in</small></span></button>
+      <button data-act="sandbox"><i>◈</i><span>Sandbox<small>Walk, drive and inspect freely</small></span></button>
+      <button data-act="tour"><i>◉</i><span>Guided tour<small>12 stops with the report's numbers</small></span></button>
+      <button data-act="howto"><i>?</i><span>How to play</span></button>
+      <button data-act="settings"><i>⚙</i><span>Settings</span></button>
+      <button data-act="credits"><i>★</i><span>Credits</span></button>
     </nav>
+    <div class="m-foot">FL-01 team · Mazen · Eyad · Doha · Lara · Moataz</div>
   </div>
   <div class="menu-right" id="menupane"></div>
 </div>

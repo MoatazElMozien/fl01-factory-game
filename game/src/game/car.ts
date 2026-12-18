@@ -13,7 +13,7 @@ type Kind = 'car' | 'van' | 'truck' | 'delivery';
 const LENGTH: Record<string, number> = { sedan: 4.6, 'sedan-sports': 4.5, suv: 4.8, 'suv-luxury': 4.9, 'hatchback-sports': 4.1, van: 5.2, truck: 7.6, delivery: 6.6 };
 const vehicles: Record<string, THREE.Object3D> = {};
 export async function loadVehicles() {
-  const g = await loadGLB('vehicles', 157984, 'Vehicles');
+  const g = await loadGLB('vehicles', 210648, 'Vehicles');
   g.scenes.forEach((sc, i) => { vehicles[MODELS[i]] = sc; });
 }
 export function makeCar(color: number, kind: Kind = 'car') {
