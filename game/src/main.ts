@@ -65,7 +65,7 @@ async function boot() {
   ceil.position.copy(R(30, -11, 0)).add(new THREE.Vector3(.9, 6.2, .6)); ceil.target.position.copy(R(30, -11, 0)); scene.add(ceil, ceil.target);
   scene.add(buildSite()); await loadVehicles(); buildCars(scene); buildTrucks(scene);
   await buildFactory(scene);
-  buildLife(scene); newShift({ seed: 11 }); buildFlows(scene);
+  buildLife(scene); life.camera = camera; newShift({ seed: 11 }); buildFlows(scene);
   initPlayer(scene); bindLook(canvas);
   setRoofVisible(true);
   $('boot').classList.add('hidden'); showMenu();
@@ -101,6 +101,7 @@ const panes: Record<string, () => string> = {
 };
 function showMenu(pane = 'shift') {
   if (game.mode === 'tour') endTour();
+  promptMsg(''); if (statsOpen) toggleStats(); if (erpOpen) closeERP();
   if (car.driving) { car.driving = false; for (const r of car.rings) r.visible = false; }
   game.mode = 'menu'; game.arriving = false; $('menu').classList.remove('hidden'); $('hud').classList.add('hidden');
   if (document.pointerLockElement) document.exitPointerLock();
@@ -126,6 +127,9 @@ function openPane(p: string) {
 document.querySelectorAll('#mainnav button').forEach(b => (b as HTMLElement).onclick = () => openPane((b as HTMLElement).dataset.act!));
 
 function enterGame() {
+  // a clean slate for every mode: no stale prompt, statistics window or ERP from the previous one
+  promptMsg(''); if (statsOpen) toggleStats(); if (erpOpen) closeERP();
+  if (car.driving) { car.driving = false; car.assist = null; for (const r of car.rings) r.visible = false; player.person && (player.person.root.visible = true); }
   $('menu').classList.add('hidden'); $('hud').classList.remove('hidden');
   setView('map'); life.paused = false;
 }
@@ -269,7 +273,7 @@ function entityPanel(e: Equip | null) {
     <div class="line">Department<b>${e.dept ? e.dept + ' · ' + DEPT[e.dept][0] : 'Site'}</b></div>
     <div class="line">Footprint W×D×H<b>${(b.max.x - b.min.x).toFixed(2)} × ${(b.max.z - b.min.z).toFixed(2)} × ${(b.max.y - b.min.y).toFixed(2)} m</b></div>`;
   for (const m of ms) {
-    const st = opState(m), s = m.sv[0], prog = s.busy && s.dur ? 100 * (1 - s.rem / s.dur) : 0, u = S.t ? 100 * m.busyT / S.t / m.sv.length : 0;
+    const st = opState(m), s = m.sv[0], prog = s.busy && s.dur ? 100 * (1 - s.rem / s.dur) : 0, u = S.t > 600 ? 100 * m.busyT / S.t / m.sv.length : 0;
     html += `<div class="line">${m.name}<b class="st-${st}">● ${STATE_TXT[st]}</b></div><div class="prog"><i style="width:${prog.toFixed(0)}%;background:${st === 'down' ? 'var(--bad)' : 'var(--ok)'}"></i></div>
       <div class="line">Utilization (shift)<b>${u.toFixed(0)}%</b></div>`;
     if (m.ct) html += `<div class="line">Cycle time (report)<b>${m.ct} s</b></div>`;
@@ -438,7 +442,7 @@ function drawStats() {
     <text x="${X(maxT) - 4}" y="${Y(S.target) - 6}" text-anchor="end" class="planl">plan ${Math.round(S.target)}</text>
     <path d="${path}" class="act"/><circle cx="${X(S.t)}" cy="${Y(S.good)}" r="4" class="dot"/>${hours}</svg>`;
   const rows = S.M.map((m: any) => {
-    const u = S.t ? 100 * m.busyT / S.t / m.sv.length : 0, d = S.t ? 100 * m.downT / S.t / m.sv.length : 0;
+    const u = S.t > 600 ? 100 * m.busyT / S.t / m.sv.length : 0, d = S.t > 600 ? 100 * m.downT / S.t / m.sv.length : 0;
     return `<div class="urow"><span>${m.name}</span><div class="ubar"><i style="width:${u.toFixed(1)}%"></i><i class="dn" style="width:${d.toFixed(1)}%"></i></div><b>${u.toFixed(0)}%</b></div>`;
   }).join('');
   const bufs: [string, string][] = [['body', 'Bodies at kitting'], ['refl', 'Reflectors'], ['cont', 'Contacts'], ['pcba', 'PCBAs'], ['ring', 'Retaining rings'], ['head', 'Head housings'], ['button', 'Buttons'], ['kit', 'Kits waiting'], ['qtp', 'Waiting to pack']];

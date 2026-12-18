@@ -6,7 +6,7 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { loadGLB, solid } from '../engine/assets';
 
 const CHARS: [string, number, 'm' | 'f'][] = [
-  ['remy', 680000, 'm'], ['josh', 734264, 'm'], ['brian', 489544, 'm'], ['leonard', 729972, 'm'], ['megan', 809652, 'f'], ['kate', 757668, 'f']
+  ['remy', 590208, 'm'], ['josh', 558776, 'm'], ['brian', 324016, 'm'], ['leonard', 571248, 'm'], ['megan', 627024, 'f'], ['kate', 556516, 'f']
 ];
 const ANIMS: [string, number][] = [
   ['walk', 28024], ['fwalk', 24256], ['push', 46200], ['button', 39452], ['fax', 112780], ['bench', 128768], ['tablet', 123724], ['pickup', 77768],
@@ -83,6 +83,9 @@ export class Person {
   rate = .88 + Math.random() * .24;
   private gestureT = 0; private nextAlt = 4 + Math.random() * 10;
   private props: Record<string, THREE.Object3D> = {};
+  meshes: THREE.Mesh[] = []; private shadowOn = true;
+  /** distant people skip the shadow pass (each skinned body would otherwise be drawn twice) */
+  setShadow(on: boolean) { if (on === this.shadowOn) return; this.shadowOn = on; for (const m of this.meshes) m.castShadow = on; }
   constructor(band: number, hat: number | null = 0xffb300, opts: { char?: string } = {}) {
     const names = Object.keys(chars);
     this.char = opts.char ?? names[nextChar++ % names.length];
@@ -92,7 +95,7 @@ export class Person {
     m.traverse(o => {
       const mesh = o as THREE.SkinnedMesh;
       if (mesh.isMesh) {
-        mesh.castShadow = true; mesh.receiveShadow = true; mesh.frustumCulled = false;
+        mesh.castShadow = true; mesh.receiveShadow = true; mesh.frustumCulled = false; this.meshes.push(mesh);
         const mat = mesh.material as THREE.MeshStandardMaterial;
         if (mat && 'envMapIntensity' in mat) { mat.envMapIntensity = .7; mat.metalness = Math.min(mat.metalness, .1); }
       }

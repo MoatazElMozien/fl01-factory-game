@@ -37,7 +37,7 @@ export const life = {
   beacons: {} as Record<string, { lamp: THREE.Mesh; mat: THREE.MeshStandardMaterial; state: string; snd: MachineSound }>,
   carts: [] as { g: THREE.Group; p: Person; path: THREE.Vector3[]; i: number; wait: number; mode: 'push' | 'carry' }[],
   sup: null as null | { w: Person; x: number; dir: number; pause: number },
-  listeners: [] as ((e: any) => void)[], playerPos: null as THREE.Vector3 | null, paused: false
+  listeners: [] as ((e: any) => void)[], playerPos: null as THREE.Vector3 | null, paused: false, camera: null as THREE.Camera | null
 };
 export function newShift(opt: any = {}) {
   life.S = makeSim({ demand: 34400, breakdowns: true, seed: opt.seed ?? Math.floor(Math.random() * 1e6), ...opt });
@@ -110,8 +110,17 @@ function spawnCart(from: string, to: string, group: string) {
   life.carts.push({ g, p, path, i: 1, wait: 0, mode: carry ? 'carry' : 'push' });
 }
 
+const _cam = new THREE.Vector3();
+let shadowTick = 0;
+/** every half second: only people within 28 m of the camera cast shadows */
+function shadowLOD() {
+  const cam = life.camera; if (!cam) return; cam.getWorldPosition(_cam);
+  const all = [...life.ops.map(o => o.w), ...life.staff, ...life.carts.map(c => c.p), ...(life.sup ? [life.sup.w] : [])];
+  for (const w of all) w.setShadow(w.root.getWorldPosition(new THREE.Vector3()).distanceTo(_cam) < 28);
+}
 export function lifeStep(dt: number) {
   const S = life.S; if (!S || !life.ops.length) return;
+  if ((shadowTick += dt) > .5) { shadowTick = 0; shadowLOD(); }
   if (!life.paused) {
     life.acc += dt * life.speed; let n = Math.min(1200, Math.floor(life.acc)); life.acc -= n;
     while (n-- > 0) { S.step(); if (S.t >= SHIFT) { for (const f of life.listeners) f({ type: 'shiftEnd' }); life.paused = true; break; } }

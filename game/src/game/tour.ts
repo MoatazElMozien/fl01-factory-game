@@ -12,7 +12,7 @@ export const STOPS: Stop[] = [
   { t: 'CNC body cell (04)', d: 'Haas ST-25 with bar feeder turns the body in 135 s, the Haas Mini Mill mills the switch slot in 40 s. The lathe is the plant\'s bottleneck, loaded above 90%.', cam: [14, -12, 5], at: [18.5, -3.5, .8] },
   { t: 'ABS molding (05)', d: 'Shibaura EC50SXIII injection press with dryer and mold controller makes the retaining ring, head housing and push button.', cam: [4, -11, 5], at: [10.5, -17, .8] },
   { t: 'Reflector forming and contacts (06, 07)', d: 'Hoston spinner and Creusen polisher make the reflector; the HARSLE J23-10T press blanks and forms the brass contact plate.', cam: [26, -12, 6], at: [31, -3, .8] },
-  { t: 'Kitting and final assembly (09, 10)', d: 'Variant kits feed one shared assembly bench with three stations S1, S2 and S3 (28, 34 and 26 s), paced by the 182.6 s takt.', cam: [20, -11.5, 4.5], at: [27, -18, .8] },
+  { t: 'Kitting and final assembly (09, 10)', d: 'Variant kits feed three assembly stations S1, S2 and S3 (28, 34 and 26 s) on their own benches, paced by the 182.6 s takt.', cam: [20, -11.5, 4.5], at: [27, -18, .8] },
   { t: 'Test, pack and dispatch (11 to 14)', d: 'Optical test, manual pack and label (20 units per master carton), finished goods racks and the east dispatch dock.', cam: [33, -11, 5], at: [43, -19, .8] },
   { t: 'Welfare and admin (19/20)', d: '81 m² support block: dining for 15 (with an accessible place), 16 lockers, two WCs, first aid, admin office.', cam: [44, -5, 9], at: [51.5, -4.5, 0] },
   { t: 'Material flow', d: 'The from-to chart drawn on the floor: about 42 cart trips a shift, about 568 trip-metres, all on the 4 m aisle.', cam: [28, -46, 34], at: [28, -11, 0], flows: true },
