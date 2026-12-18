@@ -21,11 +21,14 @@ export const BLOCK: Record<string, Block> = {};
 { let x = 0; for (const [c, w] of NBAND) { BLOCK[c] = { x0: x, x1: x + w, y0: -9, y1: 0, band: 'N' }; x += w; } }
 { let x = 0; for (const [c, w] of SBAND) { BLOCK[c] = { x0: x, x1: x + w, y0: -24, y1: -13, band: 'S' }; x += w; } }
 
-export const SITE = { x0: -22, x1: 92, y0: -46, y1: 31 };
+export const SITE = { x0: -22, x1: 92, y0: -54, y1: 31 };
 export const ROAD_Y = 38, GATE_X = 68.7;
 /** three separate gates on the north fence: staff cars, raw material in, finished goods out */
 export const GATE_IN = { x: -10.75, half: 3.25 };   // gate 2: raw-material trucks -> dock 1 (receiving, west wall)
 export const GATE_OUT = { x: 82.25, half: 3.25 };   // gate 3: finished-goods trucks <- dock 2 (dispatch, east wall)
+/** one-way truck loop: gate 2 -> dock 1 -> rear road -> truck park -> dock 2 -> gate 3 */
+export const REAR = { y0: -35.5, y1: -29.5 };          // rear road behind the factory (eastbound)
+export const TPARK = { x0: 8, x1: 50, y0: -46, y1: -35.5, bays: 7, bx0: 14, bw: 4.4 }; // truck park, 60-degree nose-in bays
 export const PARK = { x0: 60, x1: 77.4, y0: 8, y1: 23.75 };
 export const PLAZA = { x0: 54.4, x1: 59.3, y0: 1.5, y1: 7 };
 export const SECPAD = { x0: 56.3, x1: 58.7, y0: -2.8, y1: -0.3 };

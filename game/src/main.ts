@@ -4,7 +4,7 @@ import { loadHDR, onProgress, setAniso } from './engine/assets';
 import { buildSite, site } from './world/site';
 import { buildFactory, factory, setRoofVisible, Equip } from './world/factory';
 import { loadPeople } from './world/people';
-import { R, DEPT, BLOCK, SITE, ROAD_Y, GATE_X, PARK, PLAZA, fromThree, deptAt } from './world/layout';
+import { R, DEPT, BLOCK, SITE, ROAD_Y, GATE_X, GATE_IN, GATE_OUT, REAR, TPARK, PARK, PLAZA, fromThree, deptAt } from './world/layout';
 import { life, buildLife, lifeStep, newShift, opState, STATIONS, STATE_TXT, BEACON } from './game/life';
 import { player, initPlayer, updatePlayer, bindLook, requestLook, setView, keys, View } from './game/player';
 import { SHIFT } from './sim/core.js';
@@ -298,7 +298,10 @@ function drawMini() {
     g.fillStyle = '#5f8a4a'; g.fillRect(0, 0, c.width, c.height);
     const rect = (x0: number, y0: number, x1: number, y1: number, col: string) => { const a = miniXY(x0, y1), b = miniXY(x1, y0); g.fillStyle = col; g.fillRect(a[0], a[1], b[0] - a[0], b[1] - a[1]); };
     rect(MINI.x0, ROAD_Y - 4.5, MINI.x1, ROAD_Y + 4.5, '#3b3f45'); rect(GATE_X - 3.6, PARK.y1, GATE_X + 3.6, ROAD_Y - 4.5, '#474b52');
-    rect(77.4, -30, 84, 23.75, '#474b52'); rect(56, -24.5, 84, -12, '#474b52'); rect(-14, -36, 84, -29.5, '#474b52'); rect(-14, -36, -7.5, -1, '#474b52'); rect(-14, -9, 0, .5, '#474b52');
+    const gi = GATE_IN, go = GATE_OUT;   // one-way truck loop + aprons + truck park
+    rect(gi.x - gi.half, REAR.y0, gi.x + gi.half, ROAD_Y - 4.5, '#474b52'); rect(go.x - go.half, REAR.y0, go.x + go.half, ROAD_Y - 4.5, '#474b52');
+    rect(gi.x - gi.half, REAR.y0, go.x + go.half, REAR.y1, '#474b52'); rect(-15, -10, .2, -1, '#474b52'); rect(56.2, -25, go.x + go.half, -12, '#474b52');
+    rect(TPARK.x0, TPARK.y0, TPARK.x1, TPARK.y1, '#3b3f45');
     rect(PARK.x0, PARK.y0, PARK.x1, PARK.y1, '#3b3f45'); rect(PLAZA.x0, PLAZA.y0, PLAZA.x1, PLAZA.y1, '#c9b99f'); rect(0, -24, 56, 0, '#b9bec4');
     for (const [code, b] of Object.entries(BLOCK)) rect(b.x0 + .3, b.y0 + .3, b.x1 - .3, b.y1 - .3, '#' + new THREE.Color(DEPT[code][1]).getHexString());
     miniBase = c;
@@ -306,6 +309,7 @@ function drawMini() {
   mg.drawImage(miniBase, 0, 0);
   const s = Math.min(devicePixelRatio, 2);
   for (const c of life.carts) { const r = fromThree(c.g.position), [x, y] = miniXY(r.x, r.y); mg.fillStyle = '#ffcc33'; mg.fillRect(x - 1.5 * s, y - 1.5 * s, 3 * s, 3 * s); }
+  for (const t of trucks) { const r = fromThree(t.g.position), [x, y] = miniXY(r.x, r.y); mg.fillStyle = '#7fd0ff'; mg.fillRect(x - 3 * s, y - 2 * s, 6 * s, 4 * s); }
   const r = fromThree(player.pos), [x, y] = miniXY(r.x, r.y), yaw = car.driving ? car.yaw : player.person!.root.rotation.y;
   mg.save(); mg.translate(x, y); mg.rotate(Math.PI - yaw); mg.fillStyle = '#ff6a1a'; mg.strokeStyle = '#fff'; mg.lineWidth = 1.5 * s;
   mg.beginPath(); mg.moveTo(0, -7 * s); mg.lineTo(5 * s, 6 * s); mg.lineTo(0, 3 * s); mg.lineTo(-5 * s, 6 * s); mg.closePath(); mg.fill(); mg.stroke(); mg.restore();

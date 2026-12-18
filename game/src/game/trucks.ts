@@ -2,29 +2,29 @@
 // finished goods leave from dock 2 (dispatch, east wall) through gate 3. Each truck follows a scripted
 // route of smooth legs (forward or reversing), with wheels that spin and steer with the curve.
 import * as THREE from 'three';
-import { R, ROAD_Y, GATE_IN, GATE_OUT, solids } from '../world/layout';
+import { R, ROAD_Y, GATE_IN, GATE_OUT, REAR, TPARK, solids } from '../world/layout';
 import { makeCar } from './car';
 
 type Leg = { pts: [number, number][]; rev?: boolean; v: number; wait?: number };
 interface Truck { g: THREE.Group; legs: Leg[]; curves: THREE.CatmullRomCurve3[]; lens: number[]; leg: number; s: number; wait: number; solid: any; label: string }
 export const trucks: Truck[] = [];
-const IN_S = GATE_IN.x - 1.65, IN_N = GATE_IN.x + 1.65;     // southbound / northbound lanes on the raw-material road
-const OUT_S = GATE_OUT.x - 1.65, OUT_N = GATE_OUT.x + 1.65; // same on the dispatch road
-const EAST = ROAD_Y - 2.2, WEST = ROAD_Y + 2.2;             // public road lanes
+const WX = GATE_IN.x, EX = GATE_OUT.x, RY = (REAR.y0 + REAR.y1) / 2;   // one-way loop centrelines
+const EAST = ROAD_Y - 2.2, WEST = ROAD_Y + 2.2;                            // public road lanes (right-hand traffic)
 
-// route keyframes in Revit metres (x east, y north)
-const INBOUND: Leg[] = [
-  { pts: [[-90, EAST], [-30, EAST], [-17, EAST - .4], [IN_S - .3, ROAD_Y - 7], [IN_S, 22], [IN_S, 2]], v: 7 },
-  { pts: [[IN_S, 2], [IN_S, -1.5], [IN_S - 1.8, -3.9], [-14.6, -4.45]], v: 2.6 },            // swing right, nose west
-  { pts: [[-14.6, -4.45], [-9, -4.45], [-4.1, -4.45]], rev: true, v: 1.4, wait: 26 },        // back onto dock 1, unload
-  { pts: [[-4.1, -4.45], [-8, -4.4], [IN_N - .6, -2.2], [IN_N, 2], [IN_N, 26], [IN_N + .5, ROAD_Y - 6], [-3, WEST - .2], [30, WEST], [120, WEST]], v: 6 },
-];
-const OUTBOUND: Leg[] = [
-  { pts: [[160, WEST], [100, WEST], [OUT_S + 6, WEST - .3], [OUT_S + .3, ROAD_Y - 7], [OUT_S, 22], [OUT_S, -11]], v: 7 },
-  { pts: [[OUT_S, -11], [OUT_S - 2, -14.6], [74, -15.2], [67, -15.6], [63.5, -18.2], [66.5, -22.4], [71, -23.2]], v: 2.8 }, // U-turn on the apron, nose east
-  { pts: [[71, -23.2], [66, -21], [61.2, -18.45], [60.2, -18.45]], rev: true, v: 1.3, wait: 30 },   // back onto dock 2, load
-  { pts: [[60.2, -18.45], [66, -18.3], [OUT_N - 1.5, -16], [OUT_N, -11], [OUT_N, 26], [OUT_N - .5, ROAD_Y - 6], [OUT_N - 6, EAST + .2], [40, EAST], [-120, EAST]], v: 6 },
-];
+/** the whole one-way loop for a truck that waits in truck-park bay `k` (Revit metres: x east, y north) */
+function loop(k: number): Leg[] {
+  const bx = TPARK.bx0 + k * TPARK.bw;
+  return [
+    { pts: [[-90, EAST], [-30, EAST], [WX - 6, EAST - .4], [WX, ROAD_Y - 7], [WX, 22], [WX, 1.5]], v: 7 },                 // in at gate 2
+    { pts: [[WX, 1.5], [WX, -1.6], [WX - 2, -3.9], [-14.6, -4.45]], v: 2.6 },                                            // swing out, nose west
+    { pts: [[-14.6, -4.45], [-9, -4.45], [-4.1, -4.45]], rev: true, v: 1.4, wait: 26 },                                  // back onto dock 1: unload raw material
+    { pts: [[-4.1, -4.45], [-8, -5], [WX + .4, -8.5], [WX, -14], [WX, -27], [WX + 3, RY - .2], [WX + 9, RY], [bx - 10, RY], [bx - 3, RY - .7], [bx + .6, TPARK.y1 - 1], [bx + 3.4, TPARK.y1 - 6.5]], v: 4.5, wait: 18 }, // rear road into the truck park: wait for dock 2
+    { pts: [[bx + 3.4, TPARK.y1 - 6.5], [bx + .8, TPARK.y1 - 2], [bx - 3, RY - .8], [bx - 7, RY]], rev: true, v: 1.6 }, // reverse out of the bay
+    { pts: [[bx - 7, RY], [EX - 7, RY], [EX - 1.5, RY + 1.6], [EX, RY + 6], [EX, -17.5], [EX - 2.6, -14.9], [74, -14.6], [67, -15.6], [63.5, -18.2], [66.5, -22.4], [71, -23.2]], v: 4.5 }, // up the east road, U-turn on the apron
+    { pts: [[71, -23.2], [66, -21], [61.2, -18.45], [60.2, -18.45]], rev: true, v: 1.3, wait: 30 },                      // back onto dock 2: load finished goods
+    { pts: [[60.2, -18.45], [66, -18.3], [EX - 3, -16], [EX, -10], [EX, 26], [EX - .5, ROAD_Y - 6], [EX - 6, WEST - .3], [40, WEST], [-120, WEST]], v: 6 } // out at gate 3
+  ];
+}
 
 function make(kind: 'truck' | 'delivery', legs: Leg[], label: string, startLeg = 0) {
   const g = makeCar(0, kind);
@@ -33,8 +33,9 @@ function make(kind: 'truck' | 'delivery', legs: Leg[], label: string, startLeg =
   solids.push(t.solid); trucks.push(t); return t;
 }
 export function buildTrucks(scene: THREE.Scene) {
-  const a = make('delivery', INBOUND, 'raw material'), b = make('delivery', OUTBOUND, 'finished goods', 2);
-  b.s = 0; scene.add(a.g, b.g);
+  // two trucks on the same loop, half a cycle apart, each with its own waiting bay
+  const a = make('delivery', loop(1), 'backhaul A'), b = make('delivery', loop(4), 'backhaul B', 4);
+  scene.add(a.g, b.g);
   for (const t of trucks) place(t, 0);
 }
 const _p = new THREE.Vector3(), _t = new THREE.Vector3(), _t2 = new THREE.Vector3();
@@ -52,7 +53,9 @@ export function truckStep(dt: number, simSpeed = 1, playerPos?: THREE.Vector3) {
   for (const t of trucks) {
     if (t.wait > 0) { t.wait -= dt * Math.min(simSpeed, 6); place(t, 0); continue; }
     const leg = t.legs[t.leg];
-    // stop for the player walking or driving in front
+    // keep 10 m behind another truck, and stop for the player walking or driving in front
+    { const f = new THREE.Vector3(Math.sin(t.g.rotation.y), 0, Math.cos(t.g.rotation.y)).multiplyScalar(leg.rev ? -1 : 1);
+      if (trucks.some(o => o !== t && o.g.position.distanceTo(t.g.position) < 11 && o.g.position.clone().sub(t.g.position).dot(f) > 2)) { place(t, 0); continue; } }
     if (playerPos) { const f = new THREE.Vector3(Math.sin(t.g.rotation.y), 0, Math.cos(t.g.rotation.y)).multiplyScalar(leg.rev ? -1 : 1); const ahead = t.g.position.clone().addScaledVector(f, 5); if (ahead.distanceTo(playerPos) < 3.2) { place(t, 0); continue; } }
     t.s += leg.v * dt;
     if (t.s >= t.lens[t.leg]) { t.s = 0; t.wait = leg.wait ?? 0; t.leg = (t.leg + 1) % t.legs.length; }
