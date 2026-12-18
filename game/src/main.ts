@@ -13,7 +13,8 @@ import { initAudio, ambience, cue, toggleMute, audio } from './engine/audio';
 import { buildFlows, updateFlows } from './game/flows';
 import { tour, startTour, tourStep, goStop, STOPS } from './game/tour';
 import { car, loadVehicles, buildCars, trafficStep, driveStep, startDriving, placeOnRoad, leaveCar } from './game/car';
-import { buildTrucks, truckStep, trucks } from './game/trucks';
+import { buildTrucks, truckStep, trucks, truckEvents } from './game/trucks';
+import { erp, newOrderBook, erpUpdate, erpRender, erpClick, erpTruck } from './game/erp';
 
 const $ = (id: string) => document.getElementById(id)!;
 const canvas = $('c') as HTMLCanvasElement;
@@ -69,7 +70,7 @@ async function boot() {
   setRoofVisible(true);
   $('boot').classList.add('hidden'); showMenu();
   requestAnimationFrame(loop);
-  (window as any).GAME = { trucks, car, lights: { ceil, hemi }, R, game, life, player, factory, R3, setView, startSandbox, startShift, keys, tour };
+  (window as any).GAME = { erp, openERP, trucks, car, lights: { ceil, hemi }, R, game, life, player, factory, R3, setView, startSandbox, startShift, keys, tour };
 }
 boot().catch(e => { $('loadtxt').textContent = 'Could not start: ' + e.message; console.error(e); (window as any).BOOTERR = String(e); });
 
@@ -184,6 +185,7 @@ addEventListener('keydown', e => {
   if (e.code === 'Tab') { e.preventDefault(); setView(player.view === 'map' ? 'third' : player.view === 'third' ? 'first' : 'map'); }
   if (e.code === 'AltLeft' || e.code === 'AltRight') { e.preventDefault(); game.alt = !game.alt; }
   if (e.code === 'Escape' && !document.pointerLockElement) showMenu('shift');
+  if (e.code === 'KeyE' && !car.driving && nearTerminal()) { openERP(); return; }
   if (e.code === 'KeyE') { if (car.driving) { if (leaveCar()) { setView('third'); toast(car.parked ? 'Walk to the STAFF ENTRANCE by the flags and security post' : 'Out of the car'); } } else game.job?.interact?.(); }
   if (e.code === 'KeyM') toast(toggleMute() ? 'Sound off (M)' : 'Sound on (M)');
   if (e.code === 'KeyP') toggleStats();
@@ -206,6 +208,28 @@ export function toast(msg: string, kind: '' | 'ok' | 'bad' = '', ms = 3200) {
   while ($('toast').children.length > 3) $('toast').firstChild!.remove();
 }
 function hint(html: string) { $('hint').innerHTML = html; }
+// ---------------------------------------------------------------- manager's ERP terminal (admin desk AD-1)
+let erpOpen = false, erpFor: any = null, termPrompt = false;
+function nearTerminal() {
+  const e = factory.equipment['AD-1']; if (!e || player.view === 'map') return false;
+  return e.bb.getCenter(new THREE.Vector3()).setY(0).distanceTo(player.pos.clone().setY(0)) < 2.4;
+}
+function renderERP() { $('modalbox').innerHTML = erpRender(life.S); }
+function openERP() {
+  erpOpen = true; $('modalbox').classList.add('erpbox'); renderERP(); $('modal').classList.remove('hidden');
+  document.exitPointerLock?.(); cue('click');
+}
+function closeERP() { erpOpen = false; $('modal').classList.add('hidden'); $('modalbox').classList.remove('erpbox'); }
+$('modalbox').addEventListener('click', ev => {
+  if (!erpOpen) return; const r = erpClick(ev.target as HTMLElement, life.S);
+  if (r === 'close') closeERP(); else if (r) { cue('click'); renderERP(); }
+});
+truckEvents.push((k, i) => { if (life.S) erpTruck(k, i, life.S.t); });
+function erpTick() {
+  if (!life.S) return;
+  if (life.S !== erpFor) { erpFor = life.S; newOrderBook(life.S.target || 138, 5 + Math.floor(Math.random() * 1000)); }
+  erpUpdate(life.S); if (erpOpen) renderERP();
+}
 function promptMsg(html: string) { const p = $('prompt'); if (!html) { p.style.display = 'none'; return; } if (p.innerHTML !== html) p.innerHTML = html; p.style.display = 'block'; }
 (window as any).promptMsg = promptMsg;
 
@@ -374,11 +398,14 @@ function loop() {
     drawIcons(); R3.followSun(R(30, -10), SUN_DIR);
     if (Math.floor(game.t * 4) !== (loop as any).h) { (loop as any).h = Math.floor(game.t * 4); hud(); }
   } else {
+    if (Math.floor(game.t * 2) !== (loop as any).e) { (loop as any).e = Math.floor(game.t * 2); erpTick(); }
     if (car.driving) { promptMsg(driveStep(dt, camera, toast)); }
     else updatePlayer(dt, camera);
     if (game.arriving && !car.driving && player.inside) { game.arriving = false; life.paused = life.speed === 0; toast(`Clocked in at 07:00${game.job ? ' as ' + game.job.title : ''}. Go to your station.`, 'ok', 4500); }
     setRoofVisible(player.view !== 'map' && player.inside && !car.driving);
     if (!car.driving) game.job?.update?.(dt); ambience(player.inside, dt);
+    if (!car.driving && nearTerminal()) { promptMsg('<kbd>E</kbd> open the ERP terminal · orders and dispatch'); termPrompt = true; }
+    else if (termPrompt) { termPrompt = false; promptMsg(''); }
     interiorLight(player.inside && player.view !== 'map' && !car.driving, dt);
     const focus = player.view === 'map' ? player.pos : player.pos;
     const e = car.driving ? null : player.view === 'map' ? (game.hover || game.selected) : nearestAhead();

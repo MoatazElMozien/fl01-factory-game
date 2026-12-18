@@ -140,3 +140,33 @@ select,input[type=range]{font:inherit;font-size:15px;color:var(--ink);background
 #caption h2{margin:2px 0 6px;font-size:24px}#caption p{margin:0;color:#d5dae0;font-size:16px;line-height:1.5}
 #caption .cn{font-size:12px;color:var(--acc2);font-weight:700;letter-spacing:.08em}
 #caption .cbar{height:3px;background:var(--steel3);margin-top:10px;border-radius:2px;overflow:hidden}#caption .cbar i{display:block;height:100%;background:var(--acc)}
+
+/* ERP terminal */
+#modalbox.erpbox{width:min(980px,96vw);background:#f4f6f9;color:#1b2330;border-radius:10px;padding:0;overflow:auto}
+.erpbox .erp-top{display:flex;justify-content:space-between;align-items:center;background:#1f3b63;color:#fff;padding:12px 16px;border-radius:10px 10px 0 0}
+.erpbox .erp-top .btn{background:rgba(255,255,255,.12);color:#fff;border:0}
+.erp-kpi{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;padding:12px 16px}
+.erp-kpi div{background:#fff;border:1px solid #dde3ea;border-radius:8px;padding:8px 10px;font-size:12px;color:#5b6778}
+.erp-kpi i{display:block;font-style:normal;font-size:22px;font-weight:700;color:#1b2330}
+.erp-kpi i.bad,.erpbox .bad{color:#d1283c}
+.erp-tabs{display:flex;gap:4px;padding:0 16px;border-bottom:1px solid #dde3ea}
+.erp-tabs button{background:none;border:0;padding:8px 14px;font:inherit;color:#5b6778;cursor:pointer;border-bottom:3px solid transparent}
+.erp-tabs button.on{color:#1f3b63;border-color:#3d7cf0;font-weight:700}
+table.erp{width:calc(100% - 32px);margin:10px 16px;border-collapse:collapse;font-size:13px;background:#fff}
+table.erp th{text-align:left;font-size:11px;text-transform:uppercase;color:#5b6778;padding:7px 8px;border-bottom:1px solid #dde3ea}
+table.erp td{padding:7px 8px;border-bottom:1px solid #eef1f5;vertical-align:middle}
+table.erp td small,.erp-row small{display:block;color:#8a95a5;font-size:11px}
+.erpbox .bar{height:6px;background:#e5e9ef;border-radius:3px;width:90px;margin-bottom:2px;overflow:hidden}
+.erpbox .bar.big{width:100%;height:10px;margin:6px 0 10px}
+.erpbox .bar i{display:block;height:100%;background:#3d7cf0}
+.erpbox .st{font-size:11px;font-weight:700;padding:3px 7px;border-radius:10px;background:#e8edf3;color:#5b6778;white-space:nowrap}
+.erpbox .st.ok{background:#dff5e8;color:#1d7a46}.erpbox .st.go{background:#e1ecff;color:#1f5fc2}.erpbox .st.bad{background:#fde3e6;color:#c0283a}
+.erpbox .small{color:#6b7686;padding:0 16px 12px;font-size:12px}
+.erp-disp{display:grid;grid-template-columns:1.4fr 1fr;gap:16px;padding:12px 16px 16px}
+.erp-disp h3{margin:4px 0 8px;font-size:14px}
+.erp-row{display:block;background:#fff;border:1px solid #dde3ea;border-radius:8px;padding:8px 10px;margin-bottom:6px;font-size:13px;cursor:pointer}
+.erp-trk{background:#fff;border:1px solid #dde3ea;border-radius:8px;padding:10px 12px;font-size:13px}
+.erp-trucks{display:flex;gap:6px}.erp-trucks button{flex:1;padding:8px;border:1px solid #cfd7e2;background:#f4f6f9;border-radius:6px;cursor:pointer;font:inherit}
+.erp-trucks button.on{background:#1f3b63;color:#fff;border-color:#1f3b63}
+.erp-trk .btn.go[disabled]{opacity:.45;cursor:not-allowed}
+.erp-log{font-size:12px;color:#5b6778;max-height:120px;overflow:auto}.erp-log div{padding:3px 0;border-bottom:1px dashed #e5e9ef}

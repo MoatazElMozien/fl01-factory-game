@@ -8,6 +8,8 @@ import { makeCar } from './car';
 type Leg = { pts: [number, number][]; rev?: boolean; v: number; wait?: number };
 interface Truck { g: THREE.Group; legs: Leg[]; curves: THREE.CatmullRomCurve3[]; lens: number[]; leg: number; s: number; wait: number; solid: any; label: string }
 export const trucks: Truck[] = [];
+/** loop events for the ERP: a truck has backed onto dock 2 / is leaving dock 2 for gate 3 */
+export const truckEvents: ((kind: 'atDock2' | 'depart', truck: number) => void)[] = [];
 const WX = GATE_IN.x, EX = GATE_OUT.x, RY = (REAR.y0 + REAR.y1) / 2;   // one-way loop centrelines
 const EAST = ROAD_Y - 2.2, WEST = ROAD_Y + 2.2;                            // public road lanes (right-hand traffic)
 
@@ -51,14 +53,21 @@ function place(t: Truck, dt: number) {
 /** advance the trucks (sim-speed aware: a busy shift sees more deliveries) */
 export function truckStep(dt: number, simSpeed = 1, playerPos?: THREE.Vector3) {
   for (const t of trucks) {
-    if (t.wait > 0) { t.wait -= dt * Math.min(simSpeed, 6); place(t, 0); continue; }
+    if (t.wait > 0) {
+      t.wait -= dt * Math.min(simSpeed, 6); place(t, 0);
+      if (t.wait <= 0 && t.leg === 7) for (const f of truckEvents) f('depart', trucks.indexOf(t));
+      continue;
+    }
     const leg = t.legs[t.leg];
     // keep 10 m behind another truck, and stop for the player walking or driving in front
     { const f = new THREE.Vector3(Math.sin(t.g.rotation.y), 0, Math.cos(t.g.rotation.y)).multiplyScalar(leg.rev ? -1 : 1);
       if (trucks.some(o => o !== t && o.g.position.distanceTo(t.g.position) < 11 && o.g.position.clone().sub(t.g.position).dot(f) > 2)) { place(t, 0); continue; } }
     if (playerPos) { const f = new THREE.Vector3(Math.sin(t.g.rotation.y), 0, Math.cos(t.g.rotation.y)).multiplyScalar(leg.rev ? -1 : 1); const ahead = t.g.position.clone().addScaledVector(f, 5); if (ahead.distanceTo(playerPos) < 3.2) { place(t, 0); continue; } }
     t.s += leg.v * dt;
-    if (t.s >= t.lens[t.leg]) { t.s = 0; t.wait = leg.wait ?? 0; t.leg = (t.leg + 1) % t.legs.length; }
+    if (t.s >= t.lens[t.leg]) {
+      t.s = 0; t.wait = leg.wait ?? 0; t.leg = (t.leg + 1) % t.legs.length;
+      if (t.leg === 7) for (const f of truckEvents) f('atDock2', trucks.indexOf(t));
+    }
     place(t, dt);
   }
 }
