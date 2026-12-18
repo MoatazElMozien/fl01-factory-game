@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { makeSim, SHIFT } from '../sim/core.js';
 import { R, DEPT, BLOCK, rng } from '../world/layout';
 import { factory } from '../world/factory';
+import { workSpots } from '../world/equipment';
 import { Person } from '../world/people';
 import { solid, pbr } from '../engine/assets';
 import { MachineSound } from '../engine/audio';
@@ -20,7 +21,7 @@ export const STATIONS = [
 export const STAFF: [number, number, string, string | null, string][] = [
   [5.1, -5.4, 'RC-1', '01', 'pickup'], [11.1, -5.7, 'RS-2', '02', 'pickup'], [22.8, -16.4, 'KT-R', '09', 'pickup'],
   [45.8, -16.9, 'FG-1', '13', 'pickup'], [51.8, -15.3, 'DS-1', '14', 'point'], [43.5, -2.5, 'TL-1', '16', 'bench'],
-  [57.4, -1.85, 'SC-1', null, 'idle'], [47.9, -8.0, 'AD-1', '19', 'tablet'], [5.1, -18.3, 'BP-3', '03', 'kneel']
+  [57.4, -1.85, 'SC-1', null, 'idle'], [47.9, -8.0, 'AD-1', '19', 'tablet'], [5.1, -18.3, 'BP-3', '03', 'pickup']
 ];
 /** the Mixamo motion each station's operator plays while the machine is running */
 export const WORK_CLIP: Record<string, string> = {
@@ -32,9 +33,9 @@ export const STATE_TXT = { busy: 'Working', idle: 'Waiting for material', down: 
 
 export const life = {
   S: null as any, speed: 10, acc: 0, scene: null as THREE.Scene | null,
-  ops: [] as { m: string; eq: string; w: Person; manual?: boolean }[], staff: [] as Person[],
+  ops: [] as { m: string; eq: string; w: Person; manual?: boolean; made?: number }[], staff: [] as Person[],
   beacons: {} as Record<string, { lamp: THREE.Mesh; mat: THREE.MeshStandardMaterial; state: string; snd: MachineSound }>,
-  carts: [] as { g: THREE.Group; p: Person; path: THREE.Vector3[]; i: number; wait: number }[],
+  carts: [] as { g: THREE.Group; p: Person; path: THREE.Vector3[]; i: number; wait: number; mode: 'push' | 'carry' }[],
   sup: null as null | { w: Person; x: number; dir: number; pause: number },
   listeners: [] as ((e: any) => void)[], playerPos: null as THREE.Vector3 | null, paused: false
 };
@@ -52,9 +53,16 @@ export function opState(m: any): 'busy' | 'idle' | 'down' { const s = m.sv[0]; r
 
 export function buildLife(scene: THREE.Scene) {
   life.scene = scene;
+  const used: Record<string, number> = {};
+  /** the operator's stand point and heading, from the equipment's working face (falls back to the layout table) */
+  const place = (w: Person, eq: string, x: number, y: number) => {
+    const k = used[eq] = (used[eq] ?? -1) + 1, sp = workSpots[eq]?.[k] ?? workSpots[eq]?.[0];
+    if (sp) { w.root.position.set(sp.x, 0, sp.z); w.root.rotation.y = sp.ry; }
+    else { w.root.position.copy(R(x, y)); w.root.rotation.y = facing(w.root.position, eq); }
+  };
   for (const st of STATIONS) {
     const dept = factory.equipment[st.eq].dept!, w = new Person(DEPT[dept][1]); w.workClip = WORK_CLIP[st.m];
-    w.root.position.copy(R(st.at[0], st.at[1])); w.root.rotation.y = facing(w.root.position, st.eq); scene.add(w.root);
+    place(w, st.eq, st.at[0], st.at[1]); scene.add(w.root);
     life.ops.push({ m: st.m, eq: st.eq, w });
   }
   for (const code of new Set(STATIONS.map(s => s.eq))) {
@@ -69,7 +77,7 @@ export function buildLife(scene: THREE.Scene) {
   }
   for (const [x, y, eq, dept, kind] of STAFF) {
     const w = new Person(dept ? DEPT[dept][1] : 0x1d2129, dept ? 0xffb300 : null);
-    w.root.position.copy(R(x, y)); w.root.rotation.y = facing(w.root.position, eq);
+    place(w, eq, x, y);
     w.workClip = kind; w.set(kind === 'idle' ? 'idle' : 'work'); scene.add(w.root); life.staff.push(w);
   }
   const sup = new Person(0xffffff, 0xffffff); scene.add(sup.root);
@@ -93,10 +101,13 @@ function spawnCart(from: string, to: string, group: string) {
   const a = deptDoor(from), b = deptDoor(to), pts: [number, number][] = [];
   if (group === 'line') pts.push([a.x, -14.2], [b.x, -14.2]);
   else { const laneY = b.x >= a.x ? -11.6 : -10.4; pts.push([a.x, a.y], [a.x, laneY], [b.x, laneY], [b.x, b.y]); }
-  const g = new THREE.Group(), cart = makeCart(from, group), p = new Person(DEPT[from][1]);
-  cart.rotation.y = -Math.PI / 2; cart.position.z = .25; p.root.position.z = -.75; p.set('push'); g.add(cart, p.root);
+  // short line-side moves are carried by hand in a carton; bulk moves between departments go on a push cart
+  const carry = group === 'line' || rnd() < .35;
+  const g = new THREE.Group(), p = new Person(DEPT[from][1]);
+  if (carry) { p.set('carry'); g.add(p.root); }
+  else { const cart = makeCart(from, group); cart.rotation.y = -Math.PI / 2; cart.position.z = .25; p.root.position.z = -.75; p.set('push'); g.add(cart, p.root); }
   const path = pts.map(q => R(q[0], q[1])); g.position.copy(path[0]); life.scene!.add(g);
-  life.carts.push({ g, p, path, i: 1, wait: 0 });
+  life.carts.push({ g, p, path, i: 1, wait: 0, mode: carry ? 'carry' : 'push' });
 }
 
 export function lifeStep(dt: number) {
@@ -109,7 +120,10 @@ export function lifeStep(dt: number) {
   const byEq: Record<string, string> = {};
   for (const op of life.ops) {
     const m = S.machine(op.m), st = opState(m);
-    op.w.set(st === 'busy' ? 'work' : st === 'down' ? 'wave' : 'idle'); op.w.update(dt);
+    op.w.set(st === 'busy' ? 'work' : st === 'down' ? 'wave' : 'idle');
+    // a finished cycle: the operator unloads / passes the part on before starting the next one
+    if (op.made !== undefined && m.made > op.made && st !== 'down') op.w.gesture(op.w.workClip === 'pickup' ? 'bench' : 'pickup');
+    op.made = m.made; op.w.update(dt);
     const prev = byEq[op.eq]; byEq[op.eq] = prev === 'down' || st === 'down' ? 'down' : prev === 'busy' || st === 'busy' ? 'busy' : 'idle';
   }
   for (const [code, st] of Object.entries(byEq)) {
@@ -129,12 +143,16 @@ export function lifeStep(dt: number) {
   }
   for (let k = life.carts.length - 1; k >= 0; k--) {
     const c = life.carts[k];
-    if (c.i >= c.path.length) { c.wait += dt; c.p.set('idle'); c.p.update(dt); if (c.wait > 3) { life.scene!.remove(c.g); life.carts.splice(k, 1); } continue; }
+    if (c.i >= c.path.length) { // arrived: hand over the load, then leave
+      if (c.wait === 0 && c.mode === 'carry') c.p.gesture('pickup');
+      c.wait += dt; if (c.mode === 'push') c.p.set('idle'); c.p.update(dt);
+      if (c.wait > 3.2) { life.scene!.remove(c.g); life.carts.splice(k, 1); } continue;
+    }
     const tgt = c.path[c.i], d = tgt.clone().sub(c.g.position); d.y = 0; const L = d.length();
     const ahead = c.g.position.clone().addScaledVector(d.clone().normalize(), 1.2);
-    if (life.playerPos && life.playerPos.distanceTo(ahead) < 1.2) { c.p.set('idle'); c.p.update(dt); continue; } // give way to the player
-    const step = 1.1 * anim * dt;
+    if (life.playerPos && life.playerPos.distanceTo(ahead) < 1.2) { c.p.set(c.mode === 'carry' ? 'boxidle' : 'idle'); c.p.update(dt); continue; } // give way to the player
+    const v = (c.mode === 'carry' ? 1.25 : 1.1) * anim, step = v * dt;
     if (L <= step) { c.g.position.copy(tgt); c.i++; } else { c.g.position.addScaledVector(d.normalize(), step); c.g.rotation.y = Math.atan2(d.x, d.z); }
-    c.p.moveSpeed = 1.1 * anim; c.p.set('push'); c.p.update(dt);
+    c.p.moveSpeed = v; c.p.set(c.mode); c.p.update(dt);
   }
 }

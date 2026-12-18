@@ -20,7 +20,7 @@ const C = {
   frame: () => solid(0x4a5058, .5, .6),
   topSteel: () => pbr('paint_metal2', 1.2, { color: 0x9da5ad, paint: true, metal: .45, rough: .55 }),
   topESD: () => solid(0x4f6f93, .7, 0), topWood: () => pbr('wood', 1, { color: 0xd8b98f }),
-  laminate: () => solid(0xe8e4dc, .55, 0), peg: () => solid(0xb9bcbf, .8, .1),
+  laminate: () => solid(0xe8e4dc, .55, 0), peg: () => solid(0x7f868d, .7, .2),
   rackBlue: () => solid(0x2b5fb5, .5, .3), rackOrange: () => solid(0xe8781c, .5, .3), shelfGrey: () => solid(0x8c949c, .45, .5),
   card: () => pbr('cardboard', .6, { color: 0xffffff }), wood: () => pbr('wood', 1, { color: 0xc9a77a }),
   toteBlue: () => solid(0x2f73d6, .55, 0), toteGrey: () => solid(0x7d858d, .6, 0), toteRed: () => solid(0xc83a32, .55, 0), toteGreen: () => solid(0x2e9a58, .55, 0),
@@ -163,7 +163,7 @@ function taskLamp(b: B, x: number, y: number, z: number) {
 function binsRow(b: B, x0: number, y: number, z: number, n: number, k: keyof typeof C) {
   for (let i = 0; i < n; i++) { b.box(x0 + i * .13, y, z, .11, .07, .16, k); b.box(x0 + i * .13, y + .045, z + .085, .11, .025, .01, k); }
 }
-function pegboard(b: B, w: number, y: number, z: number, h = .7) {
+function pegboard(b: B, w: number, y: number, z: number, h = .52) {
   b.box(0, y, z, w, h, .02, 'peg');
   for (let i = 0; i < Math.floor(w / .18); i++) {
     const x = -w / 2 + .12 + i * .18, k = (['red', 'bodyDark', 'yellow', 'steel'] as const)[i % 4];
@@ -178,7 +178,7 @@ function workbench(b: B, w: number, d: number, h: number, top: keyof typeof C, p
   legs(b, w, d, h - th); b.box(0, h - th, 0, w, th, d, top);
   if (opts.shelf !== false) { b.box(0, .14, 0, w - .1, .025, d - .1, 'shelfGrey'); b.box(0, .14 + .025, -d * .15, w * .3, .18, d * .4, 'card'); }
   b.box(0, .14, -d / 2 + .04, w - .1, .04, .04, 'frame');
-  if (opts.peg !== false) { b.box(-w / 2 + .03, h, -d / 2 + .02, .04, .78, .04, 'frame').box(w / 2 - .03, h, -d / 2 + .02, .04, .78, .04, 'frame'); pegboard(b, w - .1, h + .06, -d / 2 + .03); }
+  if (opts.peg !== false) { b.box(-w / 2 + .03, h, -d / 2 + .02, .04, .6, .04, 'frame').box(w / 2 - .03, h, -d / 2 + .02, .04, .6, .04, 'frame'); pegboard(b, w - .1, h + .06, -d / 2 + .03); }
   props(b.at(0, h, 0), w, d);
 }
 function desk(b: B, w: number, d: number, h: number, screens = 1) {
@@ -401,6 +401,11 @@ function buildOne(e: Equip, b: B, w: number, d: number, h: number) {
   if (c === 'AD-1') return desk(b, w, d, h, 2);
   if (c === 'SC-1') return desk(b, w, d, h, 1);
   if (c === 'PK-M' || c === 'AS-J') { if (c === 'PK-M') P.label(b); else P.fixture(b); return; }
+  if (c === 'AS-1') { // three separate 1.0 m stations (S1, S2, S3) instead of one shared 2.1 m bench
+    for (const x of [-1.2, 0, 1.2]) workbench(b.at(x, 0, 0), 1.0, d, h, 'topSteel', (t, ww) => { P.flashlights(t, ww * 1.6); binsRow(t, -ww / 2 + .12, 0, -.25, 6, 'toteBlue'); }, { shelf: true });
+    for (const x of [-1.2, 0, 1.2]) taskLamp(b, x + .35, h, -d / 2 + .15);
+    return;
+  }
   // work benches, dressed per department
   const props: Record<string, (t: B, w: number, d: number) => void> = {
     'CN-3': (t, ww) => { P.vice(t, ww); P.tray(t, ww); }, 'CN-4': (t, ww) => { P.gauge(t); P.tray(t, ww); },
@@ -418,6 +423,21 @@ function buildOne(e: Equip, b: B, w: number, d: number, h: number) {
   if (/^(CN-3|CN-4|AS-1|KT-1|QA-1|EL-2|RF-5|TL-1)$/.test(c)) taskLamp(b, w / 2 - .2, h, -d / 2 + .15);
   if (/^(KT-1|AS-1|BP-3|PK-1)$/.test(c)) binsRow(b, -w / 2 + .1, h + .45, -d / 2 + .1, Math.floor((w - .2) / .13), 'toteBlue');
 }
+
+/** Where the operator stands for each piece, in its local frame (x along length, +z front, metres from the
+ *  front face). Benches: centred, 0.38 m off the front edge. Machines: in front of their control panel. */
+function localSpots(e: Equip, w: number, d: number): [number, number][] {
+  switch (e.code) {
+    case 'AS-1': return [[-1.2, d / 2 + .38], [0, d / 2 + .38], [1.2, d / 2 + .38]];
+    case 'CN-1': return [[w / 2 - .5, d / 2 + .42]];
+    case 'CN-2': return [[w * .22, d / 2 + .42]];
+    case 'MO-1': return [[w / 2 - .3, d / 2 + .55]];
+    case 'ST-1': return [[0, d / 2 + .32]];
+    case 'RF-2': return [[w * .1, d / 2 + .4]];
+  }
+  return [[0, d / 2 + (e.kind === 'rack' ? .5 : .38)]];
+}
+export const workSpots: Record<string, { x: number; z: number; ry: number }[]> = {};
 
 /** Builds the detailed equipment set. Returns the group to add to the scene. */
 export function buildEquipment(equipment: Record<string, Equip>, floorY: number, spots: { eq: string; x: number; z: number }[] = []) {
@@ -442,6 +462,59 @@ export function buildEquipment(equipment: Record<string, Equip>, floorY: number,
     if (onFloor && s.y > .3) base.blob(w, d);
     buildOne(e, base, w, d, s.y);
     e.o.visible = false; // keep the Revit box for picking and collision
+    workSpots[e.code] = localSpots(e, w, d).map(([lx, lz]) => {
+      const p = new THREE.Vector3(lx, 0, lz).applyAxisAngle(new THREE.Vector3(0, 1, 0), ry).add(cen);
+      return { x: p.x, z: p.z, ry: ry + Math.PI }; // the person faces back toward the work surface
+    });
   }
   return kit.build();
+}
+
+// ------------------------------------------------------------------ building dressing
+// What every real hall has and the Revit model leaves out: the steel portal frame (columns along the long
+// walls, rafters under the roof), guarded column bases, fire points, safety signage, cable trays, spare
+// pallets at goods-in/out, bollards at rack ends and bins at the aisle.
+let _sign: THREE.Material[] = [];
+function signMat(i: number) {
+  if (_sign.length) return _sign[i % _sign.length];
+  const make = (title: string, sub: string, bg: string, fg = '#fff') => new THREE.MeshStandardMaterial({ roughness: .6, map: canvasTex(256, 360, g => {
+    g.fillStyle = bg; g.fillRect(0, 0, 256, 360); g.fillStyle = fg; g.font = 'bold 34px sans-serif'; g.textAlign = 'center';
+    title.split('|').forEach((t, k) => g.fillText(t, 128, 150 + k * 40)); g.font = '20px sans-serif'; g.fillText(sub, 128, 300);
+    g.beginPath(); g.arc(128, 70, 44, 0, Math.PI * 2); g.lineWidth = 8; g.strokeStyle = fg; g.stroke();
+  }) });
+  _sign = [make('HARD HAT|AREA', 'PPE required beyond this point', '#1f5fb4'), make('SAFETY|FIRST', 'Report every near miss', '#2c8a4a'),
+    make('FORKLIFT|ROUTE', 'Pedestrians use marked walkways', '#d88a12', '#111'), make('KEEP AISLE|CLEAR', '4 m main aisle', '#c0392b')];
+  return _sign[i % _sign.length];
+}
+export function buildDressing(floorY: number) {
+  const kit = new Kit(); const at = (x: number, y: number, ry = 0) => new B(kit, new THREE.Matrix4().compose(new THREE.Vector3(x, floorY, -y), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, ry, 0)), new THREE.Vector3(1, 1, 1)));
+  const H = 6.3; // eaves height under the roof
+  for (let x = 0.3; x <= 55.8; x += 6.9) {
+    for (const [y, s] of [[-.32, 1], [-23.68, -1]] as const) {
+      const c = at(x, y, s > 0 ? 0 : Math.PI);
+      c.box(0, 0, 0, .3, H, .03, 'bodyDark').box(0, 0, -.12, .3, H, .03, 'bodyDark').box(0, 0, -.06, .02, H, .12, 'bodyDark'); // I-section
+      c.box(0, 0, -.06, .42, .02, .32, 'steel');
+      for (let i = 0; i < 6; i++) c.box(0, i * .16, .02, .32, .08, .012, i % 2 ? 'rubber' : 'yellow');                        // guard paint
+      if (Math.round(x / 6.9) % 2 === 0) { // fire point: extinguisher on a bracket + sign
+        c.cyl(.32, .12, .05, .075, .5, 'red', 'y', 14); c.cyl(.32, .62, .05, .03, .06, 'rubber', 'y', 8); c.box(.32, .8, .0, .22, .3, .012, 'red');
+      } else c.plane(.45, 1.65, .02, .3, .42, 'card');
+    }
+    // rafter across the hall
+    const r = at(x, -12, Math.PI / 2); r.box(0, H, 0, 23.4, .32, .03, 'bodyDark'); r.box(0, H - .16, 0, 23.4, .02, .16, 'bodyDark'); r.box(0, H + .3, 0, 23.4, .02, .16, 'bodyDark');
+  }
+  // cable trays along both long walls
+  for (const y of [-.7, -23.3]) { const t = at(28, y); t.box(0, 4.6, 0, 55.4, .02, .3, 'shelfGrey').box(0, 4.6, .14, 55.4, .08, .015, 'shelfGrey').box(0, 4.6, -.14, 55.4, .08, .015, 'shelfGrey'); for (let i = 0; i < 6; i++) t.cyl(-27 + i * .05, 4.63, 0, .012, 55, (['bodyDark', 'rubber', 'orange'] as const)[i % 3], 'x', 6); }
+  // spare pallet stacks at goods-in and dispatch, bollards at rack ends, aisle bins
+  for (const [x, y, n] of [[1.2, -7.6, 7], [2.6, -7.6, 4], [53.9, -15.0, 6], [55.1, -15.0, 3]] as const) { const p = at(x, y); for (let i = 0; i < n; i++) pallet(p.at(0, i * .145, 0), 0, 0, 1.2, 1.0); }
+  for (const [x, y] of [[33.3, -13.4], [38.8, -13.4], [44, -13.4], [7.2, -8.6], [14.2, -8.6], [23.1, -8.6]] as const) { const b = at(x, y); b.cyl(0, 0, 0, .07, 1.0, 'yellow', 'y', 14); b.cyl(0, .85, 0, .072, .06, 'rubber', 'y', 14); b.cyl(0, .6, 0, .072, .06, 'rubber', 'y', 14); }
+  for (const [x, y] of [[20, -9.3], [36, -12.7], [46, -9.3]] as const) { const b = at(x, y); b.cyl(0, 0, 0, .25, .75, 'toteGreen', 'y', 16); b.cyl(0, .75, 0, .27, .05, 'bodyDark', 'y', 16); }
+  const g = kit.build();
+  // safety signs on the long walls (each its own texture)
+  [3.5, 17, 31, 45].forEach((x, i) => {
+    for (const [y, ry] of [[-.36, 0], [-23.64, Math.PI]] as const) {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(.7, .98), signMat(i + (y < -10 ? 2 : 0)));
+      m.position.set(x, floorY + 2.6, -y); m.rotation.y = ry; g.add(m); // north wall faces +z (into the hall), south wall faces -z
+    }
+  });
+  return g;
 }

@@ -60,8 +60,15 @@ export async function loadPeople() {
   });
 }
 
+/** occasional secondary motion mixed into each kind of work, so nobody loops one clip all shift */
+const ALT: Record<string, string[]> = { bench: ['pickup'], fax: ['bench'], button: ['point'], tablet: ['bench'], pickup: ['bench'], lever: ['button'] };
+/** what the person holds for each clip */
+const PROP: Record<string, 'part' | 'tablet' | 'box' | null> = { bench: 'part', fax: 'part', tablet: 'tablet', carry: 'box', boxidle: 'box' };
+const propMat = { body: solid(0x2a2e33, .35, .7), lens: solid(0xd7dde3, .15, 1), tab: solid(0x1d2228, .4, .2), screen: solid(0x6fa8ff, .3, 0, { emissive: 0x3f7fd6, emissiveIntensity: .8 }), box: solid(0xc49a62, .85, 0) };
+
 export type PState = 'idle' | 'walk' | 'run' | 'work' | 'sit' | 'wave' | 'push' | 'carry' | 'boxidle';
 let nextChar = 0;
+const _a = new THREE.Vector3(), _b = new THREE.Vector3();
 
 export class Person {
   root = new THREE.Group(); mixer: THREE.AnimationMixer; actions: Record<string, THREE.AnimationAction> = {};
@@ -72,6 +79,10 @@ export class Person {
   moveSpeed = 1.2;
   bones: Record<string, THREE.Bone> = {};
   char: string;
+  /** personal tempo, so neighbours never move in lockstep */
+  rate = .88 + Math.random() * .24;
+  private gestureT = 0; private nextAlt = 4 + Math.random() * 10;
+  private props: Record<string, THREE.Object3D> = {};
   constructor(band: number, hat: number | null = 0xffb300, opts: { char?: string } = {}) {
     const names = Object.keys(chars);
     this.char = opts.char ?? names[nextChar++ % names.length];
@@ -96,10 +107,35 @@ export class Person {
     if (def.sex === 'f') this.actions.walk = this.actions.fwalk;
     this.mixer.update(this.t); // desync idles between people
     this.play('idle', 0);
+    this.buildProps();
+  }
+  private buildProps() {
+    const rh = this.bones['RightHand'], lh = this.bones['LeftHand']; if (!rh || !lh) return;
+    const ws = rh.getWorldScale(new THREE.Vector3()).x || 1, k = 1 / ws;
+    // flashlight body held in the right hand (bone Y runs along the fingers)
+    const part = new THREE.Group();
+    const tube = new THREE.Mesh(new THREE.CylinderGeometry(.017, .017, .13, 12), propMat.body); tube.rotation.z = Math.PI / 2;
+    const head = new THREE.Mesh(new THREE.CylinderGeometry(.024, .019, .035, 14), propMat.lens); head.rotation.z = Math.PI / 2; head.position.x = .08;
+    part.add(tube, head); part.position.set(0, .085 * k, .02 * k); part.scale.setScalar(k); rh.add(part);
+    // tablet in the left hand
+    const tab = new THREE.Group();
+    const slab = new THREE.Mesh(new THREE.BoxGeometry(.24, .012, .17), propMat.tab), scr = new THREE.Mesh(new THREE.BoxGeometry(.22, .002, .15), propMat.screen); scr.position.y = .007;
+    tab.add(slab, scr); tab.position.set(0, .1 * k, .04 * k); tab.rotation.set(0, 0, Math.PI / 2); tab.scale.setScalar(k); lh.add(tab);
+    // carton carried in both hands: placed between the hands every frame
+    const box = new THREE.Mesh(new THREE.BoxGeometry(.42, .3, .32), propMat.box); this.root.add(box);
+    for (const o of [part, tab, box]) { o.visible = false; o.traverse(m => { if ((m as THREE.Mesh).isMesh) (m as THREE.Mesh).castShadow = true; }); }
+    this.props = { part, tablet: tab, box };
+  }
+  /** play a clip once, then return to the current state's clip */
+  gesture(name: string) {
+    const a = this.actions[name]; if (!a || this.gestureT > 0) return;
+    a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = false;
+    this.play(name, .35); this.gestureT = Math.max(1, a.getClip().duration - .4);
   }
   private cur?: THREE.AnimationAction; private curName = '';
   play(name: string, fade = .3) {
     const a = this.actions[name] || this.actions.idle; if (!a || a === this.cur) return;
+    if (this.gestureT <= 0) a.setLoop(THREE.LoopRepeat, Infinity);
     a.reset().setEffectiveWeight(1).fadeIn(fade).play();
     if (this.cur) this.cur.fadeOut(fade);
     this.cur = a; this.curName = name;
@@ -117,14 +153,27 @@ export class Person {
     }
   }
   set(state: PState) {
-    if (state === this.state && this.curName === this.clipFor(state)) return;
-    this.state = state; this.play(this.clipFor(state));
+    if (state === this.state) return;
+    this.state = state; this.gestureT = 0; this.play(this.clipFor(state));
   }
   update(dt: number) {
     this.t += dt;
+    if (this.gestureT > 0) { this.gestureT -= dt * this.rate; if (this.gestureT <= 0) this.play(this.clipFor(this.state), .4); }
+    else if (this.state === 'work' && (this.nextAlt -= dt) <= 0) {
+      this.nextAlt = 9 + Math.random() * 14; const alt = ALT[this.workClip];
+      if (alt) this.gesture(alt[Math.floor(Math.random() * alt.length)]);
+    }
     const base = CLIP_SPEED[this.curName === 'fwalk' ? 'fwalk' : this.curName];
-    if (this.cur) this.cur.timeScale = base ? Math.min(2.2, Math.max(.4, this.moveSpeed / base)) : 1;
+    if (this.cur) this.cur.timeScale = base ? Math.min(2.2, Math.max(.4, this.moveSpeed / base)) : this.rate;
     this.mixer.update(dt * this.speed);
+    // props follow what the body is doing
+    const want = PROP[this.curName] ?? null, P = this.props;
+    if (P.part) { P.part.visible = want === 'part'; P.tablet.visible = want === 'tablet'; P.box.visible = want === 'box'; }
+    if (want === 'box' && P.box) {
+      const a = this.bones['LeftHand'].getWorldPosition(_a), b = this.bones['RightHand'].getWorldPosition(_b);
+      const mid = this.root.worldToLocal(_a.add(b).multiplyScalar(.5));
+      P.box.position.set(mid.x, mid.y - .06, mid.z + .1);
+    }
   }
 }
 

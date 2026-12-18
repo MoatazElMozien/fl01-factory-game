@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { loadGLB, pbr, solid, boxUV } from '../engine/assets';
 import { R, DEPT, PREFIX_DEPT, BLOCK, wallMeshes } from './layout';
 import { textTex } from './site';
-import { buildEquipment } from './equipment';
+import { buildEquipment, buildDressing } from './equipment';
 import { STATIONS, STAFF } from '../game/life';
 
 export interface Equip { o: THREE.Mesh; code: string; name: string; dept: string | null; bb: THREE.Box3; kind: string }
@@ -113,8 +113,18 @@ export async function buildFactory(scene: THREE.Scene) {
     if (h > .25 && kind !== 'reserve') factory.eqBoxes.push({ x0: bb.min.x - .05, x1: bb.max.x + .05, z0: bb.min.z - .05, z1: bb.max.z + .05, e });
   }
   scene.add(root); factory.root = root;
+  // game-only change from the report: AS-1 becomes three 1.0 x 0.75 m stations side by side (70 cm per
+  // operator on the shared bench is below ergonomic width); same department area, same depth
+  const as1 = factory.equipment['AS-1'];
+  if (as1) {
+    const cx = (as1.bb.min.x + as1.bb.max.x) / 2, cz = (as1.bb.min.z + as1.bb.max.z) / 2;
+    as1.bb.min.set(cx - 1.7, as1.bb.min.y, cz - .375); as1.bb.max.set(cx + 1.7, as1.bb.max.y, cz + .375);
+    as1.name = 'Final assembly stations S1 · S2 · S3';
+    const box = factory.eqBoxes.find(q => q.e === as1); if (box) Object.assign(box, { x0: cx - 1.75, x1: cx + 1.75, z0: cz - .43, z1: cz + .43 });
+    as1.o.scale.x *= 3.4 / 2.1; // keep the pick box matching the new footprint
+  }
   const spots = [...STATIONS.map(st => ({ eq: st.eq as string, p: R(st.at[0], st.at[1]) })), ...STAFF.map(([x, y, eq]) => ({ eq, p: R(x, y) }))].map(o => ({ eq: o.eq, x: o.p.x, z: o.p.z }));
-  scene.add(buildEquipment(factory.equipment, floorY, spots));
+  scene.add(buildEquipment(factory.equipment, floorY, spots), buildDressing(floorY));
   floorArt(); lights();
   scene.add(factory.zones, factory.floorArt, factory.lights);
   return factory;
