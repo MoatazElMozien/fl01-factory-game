@@ -503,7 +503,7 @@ export function buildDressing(floorY: number) {
     const r = at(x, -12, Math.PI / 2); r.box(0, H, 0, 23.4, .32, .03, 'bodyDark'); r.box(0, H - .16, 0, 23.4, .02, .16, 'bodyDark'); r.box(0, H + .3, 0, 23.4, .02, .16, 'bodyDark');
   }
   // cable trays along both long walls
-  for (const y of [-.7, -23.3]) { const t = at(28, y); t.box(0, 4.6, 0, 55.4, .02, .3, 'shelfGrey').box(0, 4.6, .14, 55.4, .08, .015, 'shelfGrey').box(0, 4.6, -.14, 55.4, .08, .015, 'shelfGrey'); for (let i = 0; i < 6; i++) t.cyl(-27 + i * .05, 4.63, 0, .012, 55, (['bodyDark', 'rubber', 'orange'] as const)[i % 3], 'x', 6); }
+  for (const y of [-.7, -23.3]) { const t = at(28, y); t.box(0, 4.6, 0, 55.4, .02, .3, 'shelfGrey').box(0, 4.6, .14, 55.4, .08, .015, 'shelfGrey').box(0, 4.6, -.14, 55.4, .08, .015, 'shelfGrey'); for (let i = 0; i < 6; i++) t.cyl(0, 4.635, -.11 + i * .044, .012, 55, (['bodyDark', 'rubber', 'orange'] as const)[i % 3], 'x', 6); }
   // spare pallet stacks at goods-in and dispatch, bollards at rack ends, aisle bins
   for (const [x, y, n] of [[1.2, -7.6, 7], [2.6, -7.6, 4], [53.9, -15.0, 6], [55.1, -15.0, 3]] as const) { const p = at(x, y); for (let i = 0; i < n; i++) pallet(p.at(0, i * .145, 0), 0, 0, 1.2, 1.0); }
   for (const [x, y] of [[33.3, -13.4], [38.8, -13.4], [44, -13.4], [7.2, -8.6], [14.2, -8.6], [23.1, -8.6]] as const) { const b = at(x, y); b.cyl(0, 0, 0, .07, 1.0, 'yellow', 'y', 14); b.cyl(0, .85, 0, .072, .06, 'rubber', 'y', 14); b.cyl(0, .6, 0, .072, .06, 'rubber', 'y', 14); }

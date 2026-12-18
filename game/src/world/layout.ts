@@ -23,6 +23,9 @@ export const BLOCK: Record<string, Block> = {};
 
 export const SITE = { x0: -22, x1: 92, y0: -46, y1: 31 };
 export const ROAD_Y = 38, GATE_X = 68.7;
+/** three separate gates on the north fence: staff cars, raw material in, finished goods out */
+export const GATE_IN = { x: -10.75, half: 3.25 };   // gate 2: raw-material trucks -> dock 1 (receiving, west wall)
+export const GATE_OUT = { x: 82.25, half: 3.25 };   // gate 3: finished-goods trucks <- dock 2 (dispatch, east wall)
 export const PARK = { x0: 60, x1: 77.4, y0: 8, y1: 23.75 };
 export const PLAZA = { x0: 54.4, x1: 59.3, y0: 1.5, y1: 7 };
 export const SECPAD = { x0: 56.3, x1: 58.7, y0: -2.8, y1: -0.3 };

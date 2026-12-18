@@ -12,7 +12,8 @@ import { jobs, Job } from './game/jobs';
 import { initAudio, ambience, cue, toggleMute, audio } from './engine/audio';
 import { buildFlows, updateFlows } from './game/flows';
 import { tour, startTour, tourStep, goStop, STOPS } from './game/tour';
-import { car, buildCars, trafficStep, driveStep, startDriving, placeOnRoad, leaveCar } from './game/car';
+import { car, loadVehicles, buildCars, trafficStep, driveStep, startDriving, placeOnRoad, leaveCar } from './game/car';
+import { buildTrucks, truckStep, trucks } from './game/trucks';
 
 const $ = (id: string) => document.getElementById(id)!;
 const canvas = $('c') as HTMLCanvasElement;
@@ -61,14 +62,14 @@ async function boot() {
   scene.fog = new THREE.Fog(0xc9dcea, 220, 700);
   scene.add(hemi);
   ceil.position.copy(R(30, -11, 0)).add(new THREE.Vector3(.9, 6.2, .6)); ceil.target.position.copy(R(30, -11, 0)); scene.add(ceil, ceil.target);
-  scene.add(buildSite()); buildCars(scene);
+  scene.add(buildSite()); await loadVehicles(); buildCars(scene); buildTrucks(scene);
   await buildFactory(scene);
   buildLife(scene); newShift({ seed: 11 }); buildFlows(scene);
   initPlayer(scene); bindLook(canvas);
   setRoofVisible(true);
   $('boot').classList.add('hidden'); showMenu();
   requestAnimationFrame(loop);
-  (window as any).GAME = { lights: { ceil, hemi }, R, game, life, player, factory, R3, setView, startSandbox, startShift, keys, tour };
+  (window as any).GAME = { trucks, car, lights: { ceil, hemi }, R, game, life, player, factory, R3, setView, startSandbox, startShift, keys, tour };
 }
 boot().catch(e => { $('loadtxt').textContent = 'Could not start: ' + e.message; console.error(e); (window as any).BOOTERR = String(e); });
 
@@ -383,7 +384,7 @@ function loop() {
     SUN_DIR.lerp(sunAt(life.S?.t ?? 0), Math.min(1, dt * 2)).normalize(); R3.followSun(focus, SUN_DIR);
   }
   if (game.mode === 'menu') R3.followSun(R(30, -10), SUN_DIR);
-  trafficStep(dt);
+  trafficStep(dt); truckStep(dt, life.paused ? 1 : life.speed, player.pos);
   if (site.barrier && !car.driving) { const near = player.pos.distanceTo(R(GATE_X, SITE.y1)) < 7; site.barrier.open += ((near ? 1 : 0) - site.barrier.open) * .05; site.barrier.solid.off = site.barrier.open > .45; site.barrier.arm.rotation.z = site.barrier.open * Math.PI / 2 * .95; }
   site.flags.forEach((f, i) => { const p = f.geometry.attributes.position as THREE.BufferAttribute; for (let k = 0; k < p.count; k++) { const x = p.getX(k) + .75; p.setZ(k, Math.sin(x * 3 - game.t * 5 + i) * .08 * x); } p.needsUpdate = true; });
   R3.render();

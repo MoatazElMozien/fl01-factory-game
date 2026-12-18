@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { pbr, solid } from '../engine/assets';
-import { R, SITE, ROAD_Y, GATE_X, PARK, PLAZA, SECPAD, STAFF_DOOR, addSolid, solids, trees, rng } from './layout';
+import { R, SITE, ROAD_Y, GATE_X, GATE_IN, GATE_OUT, PARK, PLAZA, SECPAD, STAFF_DOOR, addSolid, solids, trees, rng } from './layout';
 
 const rnd = rng(20261217);
 export const site = { group: new THREE.Group(), stalls: [] as { x: number; y: number; heading: number; n: number; free: boolean }[], barrier: null as any, flags: [] as THREE.Mesh[], lamps: [] as THREE.Mesh[] };
@@ -65,12 +65,18 @@ export function buildSite() {
   for (const y of [ROAD_Y - 4.55, ROAD_Y + 4.55]) { const k = box(460, .16, .2, curbMat, 30, .08, -y); k.castShadow = false; }
   for (let x = -200; x < 260; x += 6) groundLine(x, ROAD_Y, x + 3, ROAD_Y);
   groundLine(-200, ROAD_Y - 4.1, 260, ROAD_Y - 4.1, lineMat, .1); groundLine(-200, ROAD_Y + 4.1, 260, ROAD_Y + 4.1, lineMat, .1);
-  // driveway, service road and aprons
+  // three independent routes, one per gate, that never cross:
+  //   gate 1 -> staff car park, gate 2 -> raw-material road -> dock 1 apron (west), gate 3 <- dispatch road <- dock 2 apron (east)
   plane(GATE_X - 3.6, PARK.y1 - .5, GATE_X + 3.6, ROAD_Y - 4.5, asphaltDark, .004);
-  plane(77.4, -30, 84, 23.75, asphaltDark, .004); plane(56, -24.5, 84, -12, asphaltDark, .005);
-  plane(-14, -36, 84, -29.5, asphaltDark, .004); plane(-14, -36, -7.5, -1, asphaltDark, .004); plane(-14, -9, 0, .5, asphaltDark, .005);
-  plane(77.4, 18, 84, 23.75, asphaltDark, .005);
-  for (let y = -28; y < 22; y += 4) groundLine(80.7, y, 80.7, y + 2);           // service road centre dashes
+  const gi = GATE_IN, go = GATE_OUT;
+  plane(gi.x - gi.half, -1, gi.x + gi.half, ROAD_Y - 4.5, asphaltDark, .004);          // raw-material road
+  plane(-15, -10, .2, -1, asphaltDark, .005);                                          // dock 1 truck apron
+  plane(go.x - go.half, -12, go.x + go.half, ROAD_Y - 4.5, asphaltDark, .004);         // dispatch road
+  plane(56.2, -25, go.x + go.half, -12, asphaltDark, .005);                            // dock 2 truck apron
+  plane(77.6, -11.5, go.x - go.half - .2, PARK.y1 + .4, solid(0x4a3423, 1) as any, .03); // planted median between car park and truck road
+  for (let y = -10; y < SITE.y1 + 2; y += 4) { groundLine(gi.x, y, gi.x, y + 2); groundLine(go.x, y, go.x, y + 2); }
+  arrows(gi.x - 1.5, 26, -10, 1); arrows(gi.x + 1.5, 26, -10, -1);                     // two-way truck lanes
+  arrows(go.x - 1.5, 26, -10, 1); arrows(go.x + 1.5, 26, -10, -1);
   // car park (Revit FP401-PAD) with the 60-degree stalls from the report (Chapter 4, W4 module)
   plane(PARK.x0, PARK.y0, PARK.x1, PARK.y1, asphalt, .006);
   stalls();
@@ -85,6 +91,14 @@ export function buildSite() {
   return site.group;
 }
 
+// painted lane arrows every 9 m between y0 and y1 (dir 1 = heading south into the site)
+function arrows(x: number, y0: number, y1: number, dir: number) {
+  const mat = new THREE.MeshStandardMaterial({ map: textTex([{ t: '⬇', s: 110 }], { w: 128, h: 128, color: '#f2f2ec' }), transparent: true });
+  for (let y = y0; y > y1; y -= 9) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 1.2), mat); m.rotation.set(-Math.PI / 2, 0, dir > 0 ? 0 : Math.PI);
+    m.position.copy(R(x, y, .014)); site.group.add(m);
+  }
+}
 function stalls() {
   const ax0 = 66.1, ax1 = 71.3, s60 = Math.sin(Math.PI / 3), c60 = .5, depth = 5.2, w = 2.6 / s60, len = depth / s60;
   for (const side of [-1, 1]) {
@@ -119,7 +133,9 @@ function fence() {
     const tt = .3; addSolid(Math.min(x0, x1) - tt, Math.min(y0, y1) - tt, Math.max(x0, x1) + tt, Math.max(y0, y1) + tt, 'fence');
   };
   const { x0, x1, y0, y1 } = SITE;
-  seg(x0, y1, GATE_X - 4.2, y1); seg(GATE_X + 4.2, y1, x1, y1); seg(x1, y1, x1, y0); seg(x1, y0, x0, y0); seg(x0, y0, x0, y1);
+  const gi = GATE_IN, go = GATE_OUT;
+  seg(x0, y1, gi.x - gi.half - .6, y1); seg(gi.x + gi.half + .6, y1, GATE_X - 4.2, y1); seg(GATE_X + 4.2, y1, go.x - go.half - .6, y1); seg(go.x + go.half + .6, y1, x1, y1);
+  seg(x1, y1, x1, y0); seg(x1, y0, x0, y0); seg(x0, y0, x0, y1);
   const pg = new THREE.CylinderGeometry(.04, .04, 2.05, 8); pg.translate(0, 1.02, 0);
   const im = new THREE.InstancedMesh(pg, solid(0x6f7780, .4, .8), posts.length), m4 = new THREE.Matrix4();
   posts.forEach((p, i) => { m4.makeTranslation(p.x, 0, p.z); im.setMatrixAt(i, m4); }); im.castShadow = true; site.group.add(im);
@@ -131,13 +147,32 @@ function gate() {
   box(2.6, 2.6, 2.4, white, 0, 1.3, 0, g); box(3.1, .18, 2.9, solid(0x2f5fb8, .5, .3), 0, 2.7, 0, g); box(2.64, 1, 1.7, glass, 0, 1.65, 0, g);
   const lamp = box(.3, .12, .3, solid(0xffffff, .3, 0, { emissive: 0xfff2c4, emissiveIntensity: 3 }), 0, 2.6, 1.25, g); site.lamps.push(lamp);
   site.group.add(g); addSolid(GATE_X + 4.8, SITE.y1 - 3.9, GATE_X + 7.6, SITE.y1 - 1.3, 'gatehouse');
-  const s = sign([{ t: 'MAIN GATE', s: 54 }, { t: 'FL-01 · Security check', s: 30, w: 500, c: '#ffb347' }], 2.4, .75, { bg: '#0d1526', w: 512, h: 160 });
+  const s = sign([{ t: 'GATE 1 · STAFF', s: 50 }, { t: 'Cars & visitors · Security check', s: 30, w: 500, c: '#ffb347' }], 2.4, .75, { bg: '#0d1526', w: 512, h: 160 });
   s.position.copy(R(GATE_X + 6.2, SITE.y1 - 1.38, 2.25)); s.rotation.y = Math.PI; site.group.add(s);
   // boom barrier
   box(.36, 1.1, .36, solid(0xffcc33, .5), ...R(GATE_X - 3.6, SITE.y1 - .4, .55).toArray() as [number, number, number]);
   const arm = new THREE.Group(); arm.position.copy(R(GATE_X - 3.6, SITE.y1 - .4, 1.0));
   for (let i = 0; i < 7; i++) box(1, .1, .1, solid(i % 2 ? 0xffffff : 0xe63946, .4), .5 + i, 0, 0, arm);
   site.group.add(arm); site.barrier = { arm, open: 0, solid: addSolid(GATE_X - 3.6, SITE.y1 - .6, GATE_X + 3.6, SITE.y1 - .2, 'barrier') };
+  // truck gates: sliding gate leaf parked open, a barrier, a guard post and a sign
+  const truckGate = (x: number, half: number, title: string, sub: string, color: string) => {
+    box(.36, 1.1, .36, solid(0xffcc33, .5), ...R(x - half, SITE.y1 - .4, .55).toArray() as [number, number, number]);
+    const a = new THREE.Group(); a.position.copy(R(x - half, SITE.y1 - .4, 1.0));
+    for (let i = 0; i < Math.ceil(half * 2); i++) box(1, .1, .1, solid(i % 2 ? 0xffffff : 0xe63946, .4), .5 + i, 0, 0, a);
+    a.rotation.z = 1.35; site.group.add(a); // raised: trucks are expected
+    const leaf = new THREE.Group(); leaf.position.copy(R(x + half + 3.6, SITE.y1 + .35)); // sliding leaf parked beside the opening
+    box(half * 2, .08, .08, solid(0x6f7780, .4, .8), 0, 1.9, 0, leaf); box(half * 2, .08, .08, solid(0x6f7780, .4, .8), 0, .12, 0, leaf);
+    for (let i = 0; i <= 8; i++) box(.05, 1.8, .05, solid(0x6f7780, .4, .8), -half + i * half / 4, 1, 0, leaf);
+    site.group.add(leaf);
+    const post = new THREE.Group(); post.position.copy(R(x + half + 1.6, SITE.y1 - 2.2));
+    box(1.6, 2.4, 1.6, solid(0xf1f3f6, .55), 0, 1.2, 0, post); box(1.9, .15, 1.9, solid(0x2f5fb8, .5, .3), 0, 2.45, 0, post); site.group.add(post);
+    addSolid(x + half + .7, SITE.y1 - 3.1, x + half + 2.5, SITE.y1 - 1.3, 'post');
+    const sg = sign([{ t: title, s: 46 }, { t: sub, s: 28, w: 500, c: '#ffb347' }], 2.6, .7, { bg: color, w: 512, h: 140 });
+    sg.position.copy(R(x, SITE.y1 + .2, 3.2)); sg.rotation.y = Math.PI; site.group.add(sg);
+    for (const sx of [-1, 1]) box(.1, 3.3, .1, solid(0x6f7780, .4, .8), ...R(x + sx * (half + .2), SITE.y1 + .2, 1.65).toArray() as [number, number, number]);
+  };
+  truckGate(GATE_IN.x, GATE_IN.half, 'GATE 2 · RAW MATERIALS', 'Trucks only · to Dock 1 receiving', '#1f4f9c');
+  truckGate(GATE_OUT.x, GATE_OUT.half, 'GATE 3 · DISPATCH', 'Trucks only · from Dock 2', '#7a5230');
   // monument sign
   const mon = new THREE.Group(); mon.position.copy(R(GATE_X - 10, SITE.y1 - 3));
   box(5, 1.6, .6, pbr('pavers', 1.2, { color: 0x8a8f98 }), 0, .8, 0, mon);
@@ -172,8 +207,9 @@ function landscape() {
   const blocked = (x: number, y: number) =>
     (x > -1.5 && x < 57.5 && y > -25.5 && y < 1.5) || (x > PARK.x0 - 1.4 && x < 85 && y > PARK.y0 - 1.2 && y < SITE.y1 + 1) ||
     (x > GATE_X - 5 && x < GATE_X + 9 && y > SITE.y1 - 6) || (x > GATE_X - 13.5 && x < GATE_X - 6.5 && y > SITE.y1 - 5) ||
-    (x > 50 && x < 61 && y > -4 && y < 11) || (x > 55 && x < 86 && y > -32 && y < -10) || (x > 76 && x < 86) ||
-    (y > -37.5 && y < -28) || (x > -15.5 && x < -6 && y < 1.5) || (x > -15 && x < 1 && y > -10 && y < 2);
+    (x > 50 && x < 61 && y > -4 && y < 11) ||
+    (x > GATE_IN.x - GATE_IN.half - 1.5 && x < GATE_IN.x + GATE_IN.half + 4 && y > -11) || (x > -16 && x < 1 && y > -11.5 && y < 2) ||
+    (x > GATE_OUT.x - GATE_OUT.half - 6 && x < GATE_OUT.x + GATE_OUT.half + 4 && y > -26) || (x > 55 && x < 86 && y > -26.5 && y < -10);
   const add = (x: number, y: number, s: number) => { if (!blocked(x, y)) pts.push([x, y, s]); };
   for (let x = SITE.x0 + 3; x < SITE.x1 - 2; x += 6.5) { add(x + rnd() * 2, SITE.y0 + 2.5 + rnd(), .9 + rnd() * .5); add(x + rnd() * 2, SITE.y1 - 2.5 - rnd(), .9 + rnd() * .5); }
   for (let y = SITE.y0 + 4; y < SITE.y1 - 3; y += 6.5) { add(SITE.x0 + 2.5 + rnd(), y + rnd() * 2, .9 + rnd() * .5); add(SITE.x1 - 2.4, y, .9 + rnd() * .4); }
@@ -213,8 +249,9 @@ function props() {
     const head = box(.45, .1, .7, solid(0xffffff, .3, 0, { emissive: 0xfff2d0, emissiveIntensity: 2.5 }), p.x, 5.88, p.z - 1.0, site.group, false);
     site.lamps.push(head); trees.push({ x: p.x, z: p.z, r: .25 });
   };
-  for (const y of [23.8, 16, 8.5]) { lamp(59.4, y); lamp(78, y); }
-  for (const x of [-6, 14, 34, 54]) lamp(x, -27.8);
+  for (const y of [23.8, 16, 8.5]) lamp(59.4, y);
+  for (const y of [24, 12, 0, -12]) lamp(78.6, y);
+  for (const y of [24, 12, 2]) lamp(GATE_IN.x + GATE_IN.half + .9, y);
   [0x2f6fe0, 0xffb347, 0x43b35a].forEach((c, i) => {
     const p = R(55.2 + i * 1.5, 7.6); box(.07, 7, .07, solid(0xd0d5dc, .3, .9), p.x, 3.5, p.z);
     const f = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1, 8, 1), solid(c, .7, 0, { side: THREE.DoubleSide }));
