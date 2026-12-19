@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { Renderer, Quality } from './engine/render';
 import { loadHDR, onProgress, setAniso } from './engine/assets';
 import { initBoot, bootProgress, bootReady, bootError } from './ui/boot';
+import { initApp } from './ui/app';
 import { avatarPane, mountAvatar, unmountAvatar, hasSavedLook, displayName } from './ui/avatar';
 import { buildSite, site } from './world/site';
 import { buildFactory, factory, setRoofVisible, Equip } from './world/factory';
@@ -78,6 +79,7 @@ async function boot() {
   bootProgress(97, 'Warming up the renderer'); await tick();
   try { R3.renderer.compile(scene, camera); } catch { /* optional */ }
   (window as any).GAME = { erp, openERP, trucks, car, lights: { ceil, hemi }, R, game, life, player, factory, R3, setView, startSandbox, startShift, keys, tour };
+  initApp();
   await bootReady();
   initAudio(camera);
   $('menu').classList.remove('hidden');

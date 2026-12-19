@@ -266,3 +266,9 @@ table.erp td small,.erp-row small{display:block;color:#8a95a5;font-size:11px}
 #avName:focus{outline:none;border-color:var(--acc)}
 .av-opts .row{margin-top:12px}
 @media (max-width:900px){.av-grid{grid-template-columns:1fr}.av-stage{min-height:300px}}
+
+/* ---------- installable app */
+.m-app{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px;min-height:20px}
+#installBtn{padding:7px 14px;font-size:14px}
+#appStatus{color:var(--mut);font-size:12px}
+#appStatus.ok{color:#7fd49a}
