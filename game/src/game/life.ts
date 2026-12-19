@@ -26,7 +26,7 @@ export const STAFF: [number, number, string, string | null, string][] = [
 /** the Mixamo motion each station's operator plays while the machine is running */
 export const WORK_CLIP: Record<string, string> = {
   lathe: 'button', mill: 'button', press: 'button', cpress: 'lever', spin: 'fax', polish: 'bench',
-  pcb: 'bench', s1: 'bench', s2: 'bench', s3: 'bench', test: 'tablet', pack: 'pickup'
+  pcb: 'bench', s1: 'bench', s2: 'bench', s3: 'bench', test: 'tablet', pack: 'bench'
 };
 export const BEACON = { busy: 0x3ddc84, idle: 0xffb020, down: 0xff3355 } as const;
 export const STATE_TXT = { busy: 'Working', idle: 'Waiting for material', down: 'Breakdown, being repaired' } as const;

@@ -428,14 +428,14 @@ function buildOne(e: Equip, b: B, w: number, d: number, h: number) {
  *  front face). Benches: centred, 0.38 m off the front edge. Machines: in front of their control panel. */
 function localSpots(e: Equip, w: number, d: number): [number, number][] {
   switch (e.code) {
-    case 'AS-1': return [[-1.2, d / 2 + .38], [0, d / 2 + .38], [1.2, d / 2 + .38]];
+    case 'AS-1': return [[-1.2, d / 2 + .3], [0, d / 2 + .3], [1.2, d / 2 + .3]];
     case 'CN-1': return [[w / 2 - .5, d / 2 + .42]];
     case 'CN-2': return [[w * .22, d / 2 + .42]];
     case 'MO-1': return [[w / 2 - .3, d / 2 + .55]];
     case 'ST-1': return [[0, d / 2 + .32]];
     case 'RF-2': return [[w * .1, d / 2 + .4]];
   }
-  return [[0, d / 2 + (e.kind === 'rack' ? .5 : .38)]];
+  return [[0, d / 2 + (e.kind === 'rack' ? .5 : .3)]];
 }
 export const workSpots: Record<string, { x: number; z: number; ry: number }[]> = {};
 

@@ -103,6 +103,33 @@ diffuseColor.rgb = mix(diffuseColor.rgb, cloth, cover);`)
   outfitCache.set(k, m); return m;
 }
 
+// ---------- procedural bench work: two-bone arm IK over the idle clip
+const _s = new THREE.Vector3(), _e = new THREE.Vector3(), _w = new THREE.Vector3(), _t = new THREE.Vector3(), _p = new THREE.Vector3();
+const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _d1 = new THREE.Vector3(), _d2 = new THREE.Vector3();
+/** rotate `bone` (in world terms) by the shortest arc that turns direction `from` into `to` */
+function turnBone(bone: THREE.Bone, from: THREE.Vector3, to: THREE.Vector3, w = 1) {
+  _q.setFromUnitVectors(from, to); if (w < 1) _q.slerp(_q2.identity(), 1 - w);
+  bone.getWorldQuaternion(_q2); const pw = bone.parent!.getWorldQuaternion(new THREE.Quaternion()).invert();
+  bone.quaternion.copy(pw.multiply(_q.multiply(_q2))); bone.updateMatrixWorld(true);
+}
+/** analytic two-bone IK: shoulder→elbow→wrist reaches `target`, elbow bends toward `pole` (all world space) */
+function solveArm(arm: THREE.Bone, fore: THREE.Bone, hand: THREE.Bone, target: THREE.Vector3, pole: THREE.Vector3, w: number) {
+  arm.getWorldPosition(_s); fore.getWorldPosition(_e); hand.getWorldPosition(_w);
+  const a = _s.distanceTo(_e), b = _e.distanceTo(_w);
+  const toT = _t.copy(target).sub(_s); const c = Math.min(Math.max(toT.length(), Math.abs(a - b) + 1e-3), a + b - 1e-3);
+  const d = toT.normalize();
+  const cosA = (a * a + c * c - b * b) / (2 * a * c), sinA = Math.sqrt(Math.max(0, 1 - cosA * cosA));
+  const u = _p.copy(pole).sub(_s); u.addScaledVector(d, -u.dot(d)).normalize();
+  const elbow = new THREE.Vector3().copy(_s).addScaledVector(d, a * cosA).addScaledVector(u, a * sinA);
+  turnBone(arm, _d1.copy(_e).sub(_s).normalize(), _d2.copy(elbow).sub(_s).normalize(), w);
+  fore.getWorldPosition(_e); hand.getWorldPosition(_w);
+  const goal = new THREE.Vector3().copy(_s).addScaledVector(d, c);
+  turnBone(fore, _d1.copy(_w).sub(_e).normalize(), _d2.copy(goal).sub(_e).normalize(), w);
+}
+const ease = (x: number) => x * x * (3 - 2 * x);
+/** clips replaced by the procedural bench pose */
+const IK_CLIPS = new Set(['bench']);
+
 export class Person {
   root = new THREE.Group(); mixer: THREE.AnimationMixer; actions: Record<string, THREE.AnimationAction> = {};
   state: PState = 'idle'; t = Math.random() * 10; speed = 1;
@@ -120,6 +147,10 @@ export class Person {
   /** distant people skip the shadow pass (each skinned body would otherwise be drawn twice) */
   setShadow(on: boolean) { if (on === this.shadowOn) return; this.shadowOn = on; for (const m of this.meshes) m.castShadow = on; }
   outfit: Outfit | null;
+  /** bench IK: blend weight, work cycle clock, current reach (side ±1, 0 = none) */
+  private ikW = 0; private ikT = Math.random() * 5; private reachT = -1; private reachSide = 1; private nextReach = 3 + Math.random() * 5;
+  /** how far in front of the feet the work surface edge is, and its height */
+  benchZ = .3; benchY = .91;
   constructor(band: number, hat: number | null = 0xffb300, opts: { char?: string; outfit?: Outfit | null } = {}) {
     this.outfit = opts.outfit === undefined ? UNIFORM : opts.outfit;
     const names = Object.keys(chars);
@@ -148,7 +179,7 @@ export class Person {
     });
     this.root.add(m);
     const head = this.bones['Head'];
-    if (head && hat !== null) head.add(hardHat(hat, band, head));
+    if (head && hat !== null) head.add(hardHat(hat, band, head, this.bones['HeadTop_End']));
     this.mixer = new THREE.AnimationMixer(m);
     this.actions.idle = this.mixer.clipAction(def.idle);
     for (const [k, c] of Object.entries(def.clips)) this.actions[k] = this.mixer.clipAction(c);
@@ -175,7 +206,10 @@ export class Person {
     this.props = { part, tablet: tab, box };
   }
   /** play a clip once, then return to the current state's clip */
+  /** at the bench: the procedural pose runs instead of the clip, gestures become reaches to a parts bin */
+  get benchMode() { return this.state === 'work' && IK_CLIPS.has(this.workClip); }
   gesture(name: string) {
+    if (this.benchMode) { if (this.reachT < 0) { this.reachT = 0; this.reachSide = Math.random() < .6 ? 1 : -1; } return; }
     const a = this.actions[name]; if (!a || this.gestureT > 0) return;
     a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = false;
     this.play(name, .35); this.gestureT = Math.max(1, a.getClip().duration - .4);
@@ -194,7 +228,7 @@ export class Person {
       case 'push': return 'push';
       case 'carry': return 'carry';
       case 'boxidle': return 'boxidle';
-      case 'work': return this.workClip;
+      case 'work': return IK_CLIPS.has(this.workClip) ? 'idle' : this.workClip;
       case 'wave': return 'point';
       case 'sit': return 'tablet';
       default: return 'idle';
@@ -207,15 +241,16 @@ export class Person {
   update(dt: number) {
     this.t += dt;
     if (this.gestureT > 0) { this.gestureT -= dt * this.rate; if (this.gestureT <= 0) this.play(this.clipFor(this.state), .4); }
-    else if (this.state === 'work' && (this.nextAlt -= dt) <= 0) {
+    else if (this.state === 'work' && !this.benchMode && (this.nextAlt -= dt) <= 0) {
       this.nextAlt = 9 + Math.random() * 14; const alt = ALT[this.workClip];
       if (alt) this.gesture(alt[Math.floor(Math.random() * alt.length)]);
     }
     const base = CLIP_SPEED[this.curName === 'fwalk' ? 'fwalk' : this.curName];
     if (this.cur) this.cur.timeScale = base ? Math.min(2.2, Math.max(.4, this.moveSpeed / base)) : this.rate;
     this.mixer.update(dt * this.speed);
+    this.benchPose(dt * this.speed);
     // props follow what the body is doing
-    const want = PROP[this.curName] ?? null, P = this.props;
+    const want = this.ikW > .5 ? 'part' : PROP[this.curName] ?? null, P = this.props;
     if (P.part) { P.part.visible = want === 'part'; P.tablet.visible = want === 'tablet'; P.box.visible = want === 'box'; }
     if (want === 'box' && P.box) {
       const a = this.bones['LeftHand'].getWorldPosition(_a), b = this.bones['RightHand'].getWorldPosition(_b);
@@ -225,9 +260,45 @@ export class Person {
   }
 }
 
+const _ax = new THREE.Vector3(), _rq = new THREE.Quaternion(), _bw = new THREE.Quaternion(), _pi = new THREE.Quaternion();
+/** rotate a bone about a world-space axis */
+function rotWorld(bone: THREE.Bone | undefined, axis: THREE.Vector3, ang: number) {
+  if (!bone) return;
+  _rq.setFromAxisAngle(axis, ang); bone.getWorldQuaternion(_bw); bone.parent!.getWorldQuaternion(_pi).invert();
+  bone.quaternion.copy(_pi.multiply(_rq.multiply(_bw))); bone.updateMatrixWorld(true);
+}
+const _RT = new THREE.Vector3(), _LT = new THREE.Vector3(), _bin = new THREE.Vector3(), _pole = new THREE.Vector3();
+Person.prototype.benchPose = function (this: any, dt: number) {
+  const on = this.benchMode && this.gestureT <= 0;
+  this.ikW += ((on ? 1 : 0) - this.ikW) * Math.min(1, dt * 3.5);
+  if (this.ikW < .01) { this.ikW = 0; return; }
+  const B = this.bones, w = ease(Math.min(1, this.ikW)), root = this.root as THREE.Group;
+  root.updateMatrixWorld(true);
+  // lean in over the work and look down at the hands (person faces +z: +x is the rotation axis that tips the head forward)
+  _ax.set(1, 0, 0).transformDirection(root.matrixWorld);
+  const breathe = .015 * Math.sin(this.t * 1.7);
+  for (const [n, a] of [['Spine', .05], ['Spine1', .07], ['Spine2', .07 + breathe], ['Neck', .14], ['Head', .26]] as [string, number][]) rotWorld(B[n], _ax, a * w);
+  // work cycle: small screwing / fitting motions, and every few seconds a reach to a parts bin beside the bench
+  this.ikT += dt * this.rate; const t = this.ikT;
+  if (this.reachT < 0 && (this.nextReach -= dt) <= 0) { this.reachT = 0; this.reachSide = Math.random() < .6 ? 1 : -1; this.nextReach = 4 + Math.random() * 6; }
+  let r = 0;
+  if (this.reachT >= 0) {
+    this.reachT += dt * this.rate; const T = this.reachT;
+    r = T < .6 ? ease(T / .6) : T < .9 ? 1 : T < 1.5 ? 1 - ease((T - .9) / .6) : 0;
+    if (T >= 1.5) this.reachT = -1;
+  }
+  const z = this.benchZ + .14, y = this.benchY + .05;
+  _RT.set(-.08 + .016 * Math.cos(t * 6.5), y + .012 * Math.sin(t * 6.5), z + .015 * Math.sin(t * 2.3));
+  _LT.set(.09 + .008 * Math.sin(t * 1.3), y + .004 * Math.sin(t * 2.1), z - .02);
+  if (this.reachSide > 0) _RT.lerp(_bin.set(-.42, y + .09, z - .06), r); else _LT.lerp(_bin.set(.42, y + .09, z - .06), r);
+  solveArm(B.RightArm, B.RightForeArm, B.RightHand, root.localToWorld(_RT), root.localToWorld(_pole.set(-.6, .95, -.35)), w);
+  solveArm(B.LeftArm, B.LeftForeArm, B.LeftHand, root.localToWorld(_LT), root.localToWorld(_pole.set(.6, .95, -.35)), w);
+};
+declare module './people' { interface Person { benchPose(dt: number): void } }
+
 /** A safety hard hat (dome, ridge, short all-round lip and a front peak), sized in metres and
  *  parented to the head bone, whose space may be scaled. */
-function hardHat(color: number, band: number, head: THREE.Bone) {
+function hardHat(color: number, band: number, head: THREE.Bone, top?: THREE.Bone) {
   head.updateWorldMatrix(true, false);
   const ws = head.getWorldScale(new THREE.Vector3()).x || 1;
   const g = new THREE.Group(), shell = solid(color, .3, 0, { envMapIntensity: 1.1 });
@@ -239,6 +310,8 @@ function hardHat(color: number, band: number, head: THREE.Bone) {
   const badge = new THREE.Mesh(new THREE.CircleGeometry(.022, 16), solid(band, .5, 0)); badge.position.set(0, .055, .128); badge.rotation.x = -.45;
   g.add(dome, lip, peak, badge);
   g.traverse(o => { if ((o as THREE.Mesh).isMesh) (o as THREE.Mesh).castShadow = true; });
-  g.position.set(0, .158 / ws, .012 / ws); g.scale.setScalar(1 / ws); g.rotation.x = -.08;
+  // seat the shell on the skull: the lip sits ~8 cm below the top of the head (HeadTop_End), whatever the character
+  const topY = top ? top.position.y : .158 / ws + .08 / ws;
+  g.position.set(0, topY - .082 / ws, .006 / ws); g.scale.setScalar(1 / ws); g.rotation.x = -.06;
   return g;
 }
