@@ -179,7 +179,7 @@ export class Person {
     });
     this.root.add(m);
     const head = this.bones['Head'];
-    if (head && hat !== null) head.add(hardHat(hat, band, head, this.bones['HeadTop_End']));
+    if (head && hat !== null) head.add(hardHat(hat, band, head, this.bones['HeadTop_End'], HAT_FIT[this.char] ?? 1));
     this.mixer = new THREE.AnimationMixer(m);
     this.actions.idle = this.mixer.clipAction(def.idle);
     for (const [k, c] of Object.entries(def.clips)) this.actions[k] = this.mixer.clipAction(c);
@@ -277,7 +277,7 @@ Person.prototype.benchPose = function (this: any, dt: number) {
   // lean in over the work and look down at the hands (person faces +z: +x is the rotation axis that tips the head forward)
   _ax.set(1, 0, 0).transformDirection(root.matrixWorld);
   const breathe = .015 * Math.sin(this.t * 1.7);
-  for (const [n, a] of [['Spine', .05], ['Spine1', .07], ['Spine2', .07 + breathe], ['Neck', .14], ['Head', .26]] as [string, number][]) rotWorld(B[n], _ax, a * w);
+  for (const [n, a] of [['Spine', .05], ['Spine1', .06], ['Spine2', .06 + breathe], ['Neck', .05], ['Head', .13]] as [string, number][]) rotWorld(B[n], _ax, a * w);
   // work cycle: small screwing / fitting motions, and every few seconds a reach to a parts bin beside the bench
   this.ikT += dt * this.rate; const t = this.ikT;
   if (this.reachT < 0 && (this.nextReach -= dt) <= 0) { this.reachT = 0; this.reachSide = Math.random() < .6 ? 1 : -1; this.nextReach = 4 + Math.random() * 6; }
@@ -298,7 +298,9 @@ declare module './people' { interface Person { benchPose(dt: number): void } }
 
 /** A safety hard hat (dome, ridge, short all-round lip and a front peak), sized in metres and
  *  parented to the head bone, whose space may be scaled. */
-function hardHat(color: number, band: number, head: THREE.Bone, top?: THREE.Bone) {
+/** characters with full hair need a slightly roomier shell so the hair doesn't poke through */
+const HAT_FIT: Record<string, number> = { remy: 1.12, megan: 1.1, kate: 1.08 };
+function hardHat(color: number, band: number, head: THREE.Bone, top?: THREE.Bone, fit = 1) {
   head.updateWorldMatrix(true, false);
   const ws = head.getWorldScale(new THREE.Vector3()).x || 1;
   const g = new THREE.Group(), shell = solid(color, .3, 0, { envMapIntensity: 1.1 });
@@ -312,6 +314,6 @@ function hardHat(color: number, band: number, head: THREE.Bone, top?: THREE.Bone
   g.traverse(o => { if ((o as THREE.Mesh).isMesh) (o as THREE.Mesh).castShadow = true; });
   // seat the shell on the skull: the lip sits ~8 cm below the top of the head (HeadTop_End), whatever the character
   const topY = top ? top.position.y : .158 / ws + .08 / ws;
-  g.position.set(0, topY - .082 / ws, .006 / ws); g.scale.setScalar(1 / ws); g.rotation.x = -.06;
+  g.position.set(0, topY - (.074 + .03 * (fit - 1)) / ws, 0); g.scale.setScalar(fit / ws); g.rotation.x = .05;
   return g;
 }
