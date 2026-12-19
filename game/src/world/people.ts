@@ -70,6 +70,39 @@ export type PState = 'idle' | 'walk' | 'run' | 'work' | 'sit' | 'wave' | 'push' 
 let nextChar = 0;
 const _a = new THREE.Vector3(), _b = new THREE.Vector3();
 
+// ---------- coveralls: one plant uniform, painted over each character's own clothes
+export interface Outfit { color: number; band?: number; boots?: number }
+export const UNIFORM: Outfit = { color: 0x23324a, band: 0xd9ef3c, boots: 0x2b2622 };
+const CLOTH = /(shirt|pants|top|bottom|sweater|suit|collar|belt)/i, SHOES = /(shoe|sneaker)/i;
+const outfitCache = new Map<string, THREE.Material>();
+const bindRange = new Map<string, [number, number]>();
+function outfitMat(src: THREE.MeshStandardMaterial, key: string, col: number, band: number | null, hi: [number, number], sleeve = false) {
+  const k = key + col + ':' + band + sleeve; let m = outfitCache.get(k) as THREE.MeshStandardMaterial | undefined; if (m) return m;
+  m = src.clone(); if (!sleeve) { m.roughness = .86; m.metalness = 0; m.envMapIntensity = .55; }
+  const u = { uCol: { value: new THREE.Color(col) }, uBand: { value: new THREE.Color(band ?? col) }, uHi: { value: new THREE.Vector2(...hi) }, uOn: { value: band === null ? 0 : 1 }, uSleeve: { value: sleeve ? 1 : 0 } };
+  m.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, u);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vBind;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvBind = transformed;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+varying vec3 vBind; uniform vec3 uCol, uBand; uniform vec2 uHi; uniform float uOn, uSleeve;
+float bnd(float x, float a, float b) { float w = fwidth(x) * .75; return smoothstep(a - w, a + w, x) * (1. - smoothstep(b - w, b + w, x)); }`)
+      .replace('#include <map_fragment>', `#include <map_fragment>
+float lum = dot(diffuseColor.rgb, vec3(.299, .587, .114));
+float det = clamp(.6 + .95 * sqrt(lum), .62, 1.22);          // keep the folds and seams of the original cloth
+float H = uHi.y - uHi.x, h = (vBind.y - uHi.x) / H, ax = abs(vBind.x) / H;
+// on the skin mesh only the arms (T-pose bind: out to the wrist) get covered, as long sleeves
+float cover = mix(1., step(.135, ax) * step(.66, h) * (1. - smoothstep(.372, .386, ax)), uSleeve);
+float band = cover * uOn * max(max(bnd(h, .12, .145), bnd(h, .175, .2)), max(bnd(h, .585, .61), bnd(ax, .31, .335) * step(.7, h)));
+vec3 cloth = mix(uCol * mix(det, .95, uSleeve), uBand * (.9 + .2 * det), band);
+diffuseColor.rgb = mix(diffuseColor.rgb, cloth, cover);`)
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += uBand * band * .12;')
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, mix(.86, .45, band), cover);');
+  };
+  m.customProgramCacheKey = () => 'outfit';
+  outfitCache.set(k, m); return m;
+}
+
 export class Person {
   root = new THREE.Group(); mixer: THREE.AnimationMixer; actions: Record<string, THREE.AnimationAction> = {};
   state: PState = 'idle'; t = Math.random() * 10; speed = 1;
@@ -86,18 +119,30 @@ export class Person {
   meshes: THREE.Mesh[] = []; private shadowOn = true;
   /** distant people skip the shadow pass (each skinned body would otherwise be drawn twice) */
   setShadow(on: boolean) { if (on === this.shadowOn) return; this.shadowOn = on; for (const m of this.meshes) m.castShadow = on; }
-  constructor(band: number, hat: number | null = 0xffb300, opts: { char?: string } = {}) {
+  outfit: Outfit | null;
+  constructor(band: number, hat: number | null = 0xffb300, opts: { char?: string; outfit?: Outfit | null } = {}) {
+    this.outfit = opts.outfit === undefined ? UNIFORM : opts.outfit;
     const names = Object.keys(chars);
     this.char = opts.char ?? names[nextChar++ % names.length];
     const def = chars[this.char];
     const m = SkeletonUtils.clone(def.scene) as THREE.Object3D;
     m.scale.setScalar(def.scale);
+    let hi = bindRange.get(this.char);
+    if (!hi) {   // bind-pose height of the body, so the reflective bands land at the same place on every character
+      const b = new THREE.Box3();
+      def.scene.traverse(o => { const g = (o as THREE.Mesh).geometry; if ((o as THREE.Mesh).isMesh && g) { g.computeBoundingBox(); b.union(g.boundingBox!); } });
+      hi = [b.min.y, b.max.y]; bindRange.set(this.char, hi);
+    }
+    const out = this.outfit;
     m.traverse(o => {
       const mesh = o as THREE.SkinnedMesh;
       if (mesh.isMesh) {
         mesh.castShadow = true; mesh.receiveShadow = true; mesh.frustumCulled = false; this.meshes.push(mesh);
         const mat = mesh.material as THREE.MeshStandardMaterial;
         if (mat && 'envMapIntensity' in mat) { mat.envMapIntensity = .7; mat.metalness = Math.min(mat.metalness, .1); }
+        if (out && CLOTH.test(mesh.name)) mesh.material = outfitMat(mat, this.char + mesh.name, out.color, out.band ?? null, hi!);
+        else if (out && /body$/i.test(mesh.name)) mesh.material = outfitMat(mat, this.char + mesh.name, out.color, out.band ?? null, hi!, true);
+        else if (out && SHOES.test(mesh.name)) mesh.material = outfitMat(mat, this.char + mesh.name, out.boots ?? 0x2b2622, null, hi!);
       }
       if ((o as THREE.Bone).isBone) this.bones[o.name.replace('mixamorig', '').replace(':', '')] = o as THREE.Bone;
     });

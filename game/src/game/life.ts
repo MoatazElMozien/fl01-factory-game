@@ -76,11 +76,12 @@ export function buildLife(scene: THREE.Scene) {
     life.beacons[code] = { lamp, mat, state: 'busy', snd };
   }
   for (const [x, y, eq, dept, kind] of STAFF) {
-    const w = new Person(dept ? DEPT[dept][1] : 0x1d2129, dept ? 0xffb300 : null);
+    // office staff (no department) keep their own clothes; everyone on the floor wears the plant coveralls
+    const w = new Person(dept ? DEPT[dept][1] : 0x1d2129, dept ? 0xffb300 : null, dept ? {} : { outfit: null });
     place(w, eq, x, y);
     w.workClip = kind; w.set(kind === 'idle' ? 'idle' : 'work'); scene.add(w.root); life.staff.push(w);
   }
-  const sup = new Person(0xffffff, 0xffffff); scene.add(sup.root);
+  const sup = new Person(0xffffff, 0xffffff, { outfit: { color: 0x9aa3ad, band: 0xd9ef3c, boots: 0x2b2622 } }); scene.add(sup.root);
   life.sup = { w: sup, x: 4, dir: 1, pause: 0 };
 }
 
