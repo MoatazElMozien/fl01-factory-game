@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { Person } from '../world/people';
 import { R, solids, trees, wallMeshes, deptAt, fromThree } from '../world/layout';
 import { factory } from '../world/factory';
+import { look, outfitOf } from '../ui/avatar';
 
 export type View = 'map' | 'third' | 'first';
 export const keys: Record<string, boolean> = {};
@@ -18,8 +19,13 @@ export const player = {
   person: null as Person | null, inside: false, enabled: true, touch: { x: 0, y: 0, active: false },
   camYaw: 0, moving: false
 };
-export function initPlayer(scene: THREE.Scene) {
-  player.person = new Person(0xff6a1a, 0xffffff); scene.add(player.person.root);
+let playerScene: THREE.Scene | null = null;
+export function initPlayer(scene: THREE.Scene) { playerScene = scene; applyLook(); }
+/** (re)build the player's character from the saved look, keeping where it stands */
+export function applyLook() {
+  const old = player.person, p = new Person(0xff6a1a, look.hat, { char: look.char, outfit: outfitOf(look) });
+  if (old) { p.root.position.copy(old.root.position); p.root.rotation.copy(old.root.rotation); p.root.visible = old.root.visible; old.root.parent?.remove(old.root); }
+  player.person = p; playerScene?.add(p.root);
 }
 const ray = new THREE.Raycaster();
 function wallHit(from: THREE.Vector3, dir: THREE.Vector3, dist: number) {

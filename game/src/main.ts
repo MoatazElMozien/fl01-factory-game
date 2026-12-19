@@ -2,12 +2,13 @@ import * as THREE from 'three';
 import { Renderer, Quality } from './engine/render';
 import { loadHDR, onProgress, setAniso } from './engine/assets';
 import { initBoot, bootProgress, bootReady, bootError } from './ui/boot';
+import { avatarPane, mountAvatar, unmountAvatar, hasSavedLook, displayName } from './ui/avatar';
 import { buildSite, site } from './world/site';
 import { buildFactory, factory, setRoofVisible, Equip } from './world/factory';
 import { loadPeople } from './world/people';
 import { R, DEPT, BLOCK, SITE, ROAD_Y, GATE_X, GATE_IN, GATE_OUT, REAR, TPARK, PARK, PLAZA, fromThree, deptAt } from './world/layout';
 import { life, buildLife, lifeStep, newShift, opState, STATIONS, STATE_TXT, BEACON } from './game/life';
-import { player, initPlayer, updatePlayer, bindLook, requestLook, setView, keys, View } from './game/player';
+import { player, initPlayer, applyLook, updatePlayer, bindLook, requestLook, setView, keys, View } from './game/player';
 import { SHIFT } from './sim/core.js';
 import { jobs, Job } from './game/jobs';
 import { initAudio, ambience, cue, toggleMute, audio } from './engine/audio';
@@ -84,10 +85,13 @@ async function boot() {
 boot().catch(e => { bootError(e.message); console.error(e); (window as any).BOOTERR = String(e); });
 
 // ---------------------------------------------------------------- menu
+/** set when the worker pane was opened on the way to clocking in */
+let afterAvatar: (() => void) | null = null;
 const panes: Record<string, () => string> = {
+  avatar: () => avatarPane(afterAvatar ? 'Save and clock in' : 'Save'),
   shift: () => `<div class="panel"><h2>Start a shift</h2><p>One 7-hour shift of the FL-01 plan (138 good flashlights, takt 182.6 s) compressed into about 20 minutes. Pick your job. Everyone else is run by the plant's simulation.</p>
     <div class="jobs">${Object.values(jobs).map(j => `<div class="job ${j.ready ? '' : 'locked'}" data-job="${j.id}"><b>${j.title}</b><small>${j.blurb}</small><div class="meta">${j.chips.map(c => `<span class="chip">${c}</span>`).join('')}${j.ready ? '' : '<span class="chip soon">In development</span>'}</div></div>`).join('')}</div>
-    <div class="row"><button class="btn go" id="goShift" disabled>Clock in</button><label class="small" style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" id="byCar" ${game.byCar ? 'checked' : ''}> Arrive by car</label><span class="small" style="color:var(--mut)" id="jobnote">Choose a job</span></div></div>`,
+    <div class="row"><button class="btn go" id="goShift" disabled>Clock in</button><button class="btn" id="goAvatar" title="Your worker">☺ ${displayName()}</button><label class="small" style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" id="byCar" ${game.byCar ? 'checked' : ''}> Arrive by car</label><span class="small" style="color:var(--mut)" id="jobnote">Choose a job</span></div></div>`,
   sandbox: () => `<div class="panel"><h2>Sandbox</h2><p>No goals, no clock pressure. Walk the plant, switch between the map and walking views, change the simulation speed and click any machine to see what it is doing.</p><div class="row"><button class="btn go" id="goSandbox">Enter the factory</button><button class="btn" id="goDrive">🚗 Drive in from the road</button></div></div>`,
   tour: () => `<div class="panel"><h2>Guided tour</h2><p>A camera tour of the plant with the report's numbers on screen, made for presenting. It moves on by itself every few seconds, or step through it yourself.</p>
     <p class="small"><kbd>→</kbd> next · <kbd>←</kbd> back · <kbd>Space</kbd> pause or play · <kbd>Esc</kbd> leave</p><div class="row"><button class="btn go" id="goTour">Start the tour</button></div></div>`,
@@ -117,6 +121,7 @@ function showMenu(pane = 'shift') {
   openPane(pane);
 }
 function openPane(p: string) {
+  unmountAvatar(); if (p !== 'avatar') afterAvatar = null;
   $('menupane').innerHTML = panes[p]();
   document.querySelectorAll('#mainnav button').forEach(b => b.classList.toggle('on', (b as HTMLElement).dataset.act === p));
   if (p === 'tour') $('goTour').onclick = () => beginTour();
@@ -130,8 +135,14 @@ function openPane(p: string) {
       ($('goShift') as HTMLButtonElement).disabled = false; $('jobnote').textContent = jobs[id].title;
     });
     ($('byCar') as HTMLInputElement).onchange = e => { game.byCar = (e.target as HTMLInputElement).checked; };
-    $('goShift').onclick = () => pick && startShift(pick);
+    $('goAvatar').onclick = () => openPane('avatar');
+    // the first time, the worker screen comes before the shift
+    $('goShift').onclick = () => { if (!pick) return; const id = pick; if (hasSavedLook()) startShift(id); else { afterAvatar = () => startShift(id); openPane('avatar'); } };
   }
+  if (p === 'avatar') mountAvatar(() => {
+    applyLook(); const go = afterAvatar; afterAvatar = null;
+    if (go) go(); else { toast(`Saved · ${displayName()}`); openPane('shift'); }
+  });
 }
 document.querySelectorAll('#mainnav button').forEach(b => (b as HTMLElement).onclick = () => openPane((b as HTMLElement).dataset.act!));
 
@@ -139,7 +150,7 @@ function enterGame() {
   // a clean slate for every mode: no stale prompt, statistics window or ERP from the previous one
   promptMsg(''); if (statsOpen) toggleStats(); if (erpOpen) closeERP();
   if (car.driving) { car.driving = false; car.assist = null; for (const r of car.rings) r.visible = false; player.person && (player.person.root.visible = true); }
-  $('menu').classList.add('hidden'); $('hud').classList.remove('hidden');
+  unmountAvatar(); $('menu').classList.add('hidden'); $('hud').classList.remove('hidden');
   setView('map'); life.paused = false;
 }
 function beginTour() {
@@ -173,7 +184,7 @@ function startShift(id: string) {
       <p><b style="color:var(--acc2)">Goal:</b> ${w.goal}</p><p class="small">${w.keys}</p>
       <div class="row"><button class="btn go" id="swiGo">Clock in and start</button></div>`;
     $('modal').classList.remove('hidden');
-    $('swiGo').onclick = () => { $('modal').classList.add('hidden'); life.paused = life.speed === 0; if (game.byCar) arriveByCar(); else toast(`Clocked in as ${jobs[id].title}`); };
+    $('swiGo').onclick = () => { $('modal').classList.add('hidden'); life.paused = life.speed === 0; if (game.byCar) arriveByCar(); else toast(`${displayName()} clocked in as ${jobs[id].title}`); };
   }
 }
 function stopJob() { if (game.job) { game.job.stop(); game.job = null; } $('job').classList.add('hidden'); }

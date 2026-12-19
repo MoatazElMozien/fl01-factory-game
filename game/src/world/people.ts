@@ -37,6 +37,8 @@ function retarget(clip: THREE.AnimationClip, name: string, ratio: number, inPlac
   return c;
 }
 
+/** loaded base characters, in roster order */
+export const charNames = () => Object.keys(chars);
 export async function loadPeople() {
   const [charG, animG] = await Promise.all([
     Promise.all(CHARS.map(([n, s]) => loadGLB(`person_${n}`, s, 'Workers'))),
